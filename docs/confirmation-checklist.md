@@ -138,19 +138,19 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 ### D14 — 工业业务生产化架构增补
 
-已收到你的真实业务范围（PLC、MES、文件服务器、HIVE、运动控制、视觉），以及最新答复：每设备一个 WPF/Avalonia 设备程序、启动时初始化 IHost 通用主机、同一进程承载业务/驱动/WebAPI，Blazor 通过 WebAPI 访问；窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过原生 x64 P/Invoke 接入（不再规划旧 .NET Framework SDK 适配子进程）；.NET 承担实时闭环/插补/安全联锁的期望。跨机器访问、多个 UI 同时读写同一设备仍待回答。
+已收到你的真实业务范围（PLC、MES、文件服务器、HIVE、运动控制、视觉），以及最新答复：每设备一个 WPF/Avalonia 设备程序、启动时初始化 IHost 通用主机、同一进程承载业务/驱动/WebAPI，Blazor 通过 WebAPI 访问；窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过原生 x64 P/Invoke 接入（不再规划旧 .NET Framework SDK 适配子进程）；**平板作为调试设备通过 Blazor 网页跨机器访问，多个 UI 可同时读写同一设备**；.NET 承担实时闭环/插补/安全联锁的期望。
 
 推荐按[工业集成业务范围与架构适配评估（第二版）](industrial-integration.md)和[设备程序、旧版 SDK 与实时边界](device-runtime.md)修订方向：
 
-- **A1 — 每设备一个 WPF/Avalonia 设备程序，启动时初始化 IHost**：每设备一个桌面设备程序；启动时创建 `IHost` 通用主机，**同一 IHost/进程**承载 Business、设备服务、驱动和 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务；Blazor 经该 WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止（已确认）**，不默认后台驻留。设备粒度、跨机器访问与并发权限仍待确认。
+- **A1 — 每设备一个 WPF/Avalonia 设备程序，启动时初始化 IHost**：每设备一个桌面设备程序；启动时创建 `IHost` 通用主机，**同一 IHost/进程**承载 Business、设备服务、驱动和 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务；Blazor 经该 WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止（已确认）**，不默认后台驻留。**平板通过 Blazor 跨机器访问、多个 UI 同时读写同一设备（已确认）**；所有写/运动命令必须经过设备程序统一的应用服务/命令仲裁入口，设计状态校验、串行化或排队、幂等、超时/取消、冲突返回；设备粒度与权限/并发语义仍待确认。
 - **A2 — 原生 x64 P/Invoke 与目标框架**：核心 Business/Presentation 保持 `netstandard2.0`；WPF/Avalonia 设备程序使用 .NET 10（WPF 候选 `net10.0-windows`；Avalonia 加载 Windows 原生 SDK 时运行于 Windows x64）。厂商 SDK 通过**原生 x64 P/Invoke**调用；**不再规划旧 SDK 适配子进程，也不要求厂商提供 .NET 10 托管 SDK**。驱动封装目标随宿主/互操作需求决定，不强制 `netstandard2.0`；Windows 64 位原生 DLL/头文件/许可证和调用约定待清单确认。
 - **A3 — 网络与可靠性**：保留离线开发要求，但生产需处理 MES/HIVE/文件服务器断网、重试、幂等、暂存与恢复。
 - **A4 — 实时与安全边界**：如果由厂商控制器执行闭环/插补、.NET 仅下命令和监控，则可承接；若 .NET 在普通 Windows 上自行计算硬实时闭环/插补，当前不能确认；安全级联锁须按风险评估由安全控制器/安全回路承担，普通 .NET 进程不能自动承诺。
-- **A5 — 生产安全**：操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界仍待补；Blazor loopback 验证不能直接用于生产。
+- **A5 — 生产安全**：跨机器 WebAPI 访问和多 UI 同时读写已确认，因此必须补齐用户认证、调试/操作/只读角色授权、审计、Blazor 与设备 WebAPI 之间的 HTTPS/TLS/服务凭据、OT/IT 网络边界与危险命令控制；Blazor loopback 验证不能直接用于生产。
 - **A6 — 业务域与驱动边界**：不造万能驱动；按业务能力/协议/厂商独立建模。
 - **A7 — 模拟与验证**：模拟驱动用于无硬件 CI；真实 SDK/硬件/客户系统必须在 Windows x64 上验收，不以 Mac 编译成功代替。
 
-请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、**Blazor 是否跨机器访问及多个 UI 的并发权限**、实时/安全的具体含义与指标、各 SDK 的原生 DLL/P/Invoke 清单，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；原生 DLL、NuGet 包和版本仍按确认规则处理。
+请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、**Blazor 宿主部署位置与平板调试权限、用户认证方式**、实时/安全的具体含义与指标、各 SDK 的原生 DLL/P/Invoke 清单，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；原生 DLL、NuGet 包和版本仍按确认规则处理。
 
 ## 本次确认不包含
 

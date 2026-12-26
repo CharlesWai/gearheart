@@ -35,7 +35,7 @@
 ## 工程约定
 
 - 第一轮验证切片的目标框架：`Business`、`Presentation` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。**真实设备程序按 D14 已确认方向：WPF/Avalonia 桌面 `.NET 10` 进程 + IHost + WebAPI，经原生 x64 P/Invoke 调用厂商 SDK；Driver 封装目标随宿主/互操作决定，不强制 `netstandard2.0`。** Windows x64 才能加载这些原生 DLL，Mac 只做无硬件开发/模拟；详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
-- 设备程序形态（已由用户明确，D14 仍部分待确认）：每设备一个 WPF 或 Avalonia 桌面设备程序，启动时初始化 `IHost` 通用主机；**同一 IHost/进程**承载 Business、驱动和供 Blazor 访问的 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务，Blazor 通过 HTTP WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动；不得让多个 UI 各自打开设备连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止**，不默认后台驻留。跨机器访问、多 UI 并发、API 契约/认证与命令仲裁仍需确认。
+- 设备程序形态（已由用户明确，D14 仍部分待确认）：每设备一个 WPF 或 Avalonia 桌面设备程序，启动时初始化 `IHost` 通用主机；**同一 IHost/进程**承载 Business、驱动和供 Blazor 访问的 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务，Blazor 通过 HTTP WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动；不得让多个 UI 各自打开设备连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止**，不默认后台驻留。**已确认平板作为调试设备通过 Blazor 跨机器访问、多个 UI 可以同时读写同一设备**；所有写/运动命令必须经过设备程序的统一应用服务/命令仲裁入口（状态校验、串行化或排队、幂等、超时、取消、冲突返回），不能依赖单个 UI 自己加锁。API 契约、认证/授权与并发语义仍待设计。
 - `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法通常以 `Async` 结尾（单元测试使用下文规定的 `AsyncTest`）并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。

@@ -18,7 +18,7 @@
 最新答复带来的关键修正：
 
 1. **厂商 SDK 通过原生 x64 P/Invoke 接入。** 不再规划旧 `.NET Framework 4.8` SDK 适配子进程，也不要求厂商提供 .NET 10 托管 SDK；设备程序使用 .NET 10 的 WPF/Avalonia、IHost 与 WebAPI，直接调用原生 x64 DLL。核心 Business/契约继续保持 `netstandard2.0`。
-2. **设备程序的形态已经明确：每台设备一个 WPF 或 Avalonia 桌面程序，程序启动时初始化 `IHost` 通用主机；同一 `IHost`/同一进程承载 Business、设备和供 Blazor 访问的 WebAPI。** WPF/Avalonia 本地 UI 调用进程内服务，Blazor 通过 HTTP 调用该 WebAPI。窗口关闭/程序退出时 IHost 与 WebAPI 一起停止。设备程序是唯一设备所有者，不能再让各 UI 各自打开 PLC/运动/相机 SDK。设备粒度、跨机器访问与多 UI 并发权限、WebAPI 安全边界仍需确认。
+2. **设备程序的形态已经明确：每台设备一个 WPF 或 Avalonia 桌面程序，程序启动时初始化 `IHost` 通用主机；同一 `IHost`/同一进程承载 Business、设备和供 Blazor 访问的 WebAPI。** WPF/Avalonia 本地 UI 调用进程内服务，Blazor 通过 HTTP 调用该 WebAPI。窗口关闭/程序退出时 IHost 与 WebAPI 一起停止。设备程序是唯一设备所有者，不能再让各 UI 各自打开 PLC/运动/相机 SDK。**平板作为调试设备通过 Blazor 网页访问、需要跨机器连接；多个 UI 可以同时读写同一设备。** 设备粒度、认证/授权与并发命令语义仍需确认。
 3. **实时闭环、插补、安全联锁不能只凭“.NET 承担”这几个字纳入现有架构。** 需要区分：是调用厂商运动控制器来执行闭环/插补，还是 .NET 进程在 Windows 上自行计算实时控制；以及“安全联锁”是否要求安全认证。详见[设备程序、旧版 SDK 与实时边界](device-runtime.md)。
 4. **Mac 端当前用于开发，未来可能有 macOS 应用。** 未来 macOS 应用应通过设备宿主的受控接口工作，不应假定可以直接加载 Windows x64 厂商 SDK。
 
@@ -30,10 +30,12 @@
 |---|---|
 | 每个设备一个程序，使用 IHost 通用主机，由 WPF/Avalonia 启动时初始化 | 每设备一个 WPF 或 Avalonia 桌面设备程序；同一 IHost 进程中承载 UI、Business、驱动和 WebAPI。还需确认“设备”粒度是一个机台/工位，还是每个 PLC、相机、运动控制器各一个设备程序 |
 | 可能多个 UI 项目访问框架；Blazor 通过 WebAPI 访问设备 | 本地 WPF/Avalonia UI 在进程内调用 Business；Blazor 通过 HTTP WebAPI 进入同一 Business。共享 ViewModel 的客户端服务在 Blazor 端是 HTTP 代理。需要授权、并发控制和单一命令入口，禁止各自创建驱动连接 |
+| 平板作为调试设备通过 Blazor 网页访问 | 必须支持 **Blazor 宿主/设备 WebAPI 的跨机器访问**；网络监听、防火墙、HTTPS/TLS、认证、角色（调试/操作/只读）、审计待设计。具体 Blazor 部署位置仍待确认 |
+| 多个 UI 同时读写同一设备 | 允许多个 UI 并发读写；不能依赖“单控制租约”。所有写/运动命令进入设备程序统一的应用服务/命令仲裁入口，进行状态校验、串行化或排队、幂等、超时、取消和冲突返回；只读请求也须遵守 SDK 线程安全规则。需要认证/授权与审计 |
 | Mac 端用于开发；未来可能有 macOS 应用 | 当前 Mac 不能作为真实 Windows x64 设备 SDK 的宿主；开发用模拟驱动或远程 Windows 宿主，未来 Mac 应用是受控客户端 |
 | .NET 承担实时闭环/插补/安全联锁 | 需拆解为“调用控制器完成闭环/插补”“.NET 自行实时计算”“安全相关联锁”三种不同层级；当前架构只对第一种有明确承接路径，其余需要单独立项，详见设备运行边界文档 |
 | PLC：倍福、欧姆龙、汇川等 | 每个协议/厂商一个驱动项目；必须按实际型号与 SDK 建立兼容性清单；不能由一个泛化驱动覆盖 |
-| 运动控制器：雷塞、固高、正运动、金橙子等；相机：海康、巴斯乐、映美晶等；GigE（TCP）/USB；SDK 与 Windows 为 64 位 | 驱动通常是 Windows x64 优先，目标运行时由厂商 SDK 决定；需要确认各 SDK 的封装类型、版本、许可证及 .NET Framework 4.8 支持 |
+| 运动控制器：雷塞、固高、正运动、金橙子等；相机：海康、巴斯乐、映美晶等；GigE（TCP）/USB；SDK 与 Windows 为 64 位 | 通过原生 x64 P/Invoke 接入；需确认各 SDK 的版本、DLL、头文件、调用约定、线程/内存约束、许可证与 x64 前置依赖；若只有 .NET Framework 托管封装且没有可用的原生 C ABI，该型号需单独决策 |
 | 厂商没有这么新的 SDK | 通过原生 x64 P/Invoke 接入厂商 SDK；不要求 .NET 10 托管 SDK，也不引入旧 .NET Framework 适配子进程。原生 DLL、头文件、许可证和 P/Invoke 验证清单仍需确认 |
 | WPF/Avalonia 窗口关闭/程序退出时 IHost 和 WebAPI 一起停止 | 不默认提供后台驻留或独立服务宿主；Blazor 只在设备桌面程序运行期间可访问 WebAPI。后台服务与设备连接同样随 IHost 停止 |
 | 厂商 SDK 用原生 x64 P/Invoke | 设备程序在 Windows x64 内调用原生 DLL；原生崩溃可能同时带走 UI、IHost 和 WebAPI；必须验证调用约定、结构体/指针/内存所有权、线程与超时、异常/崩溃恢复和部署依赖 |
@@ -56,7 +58,7 @@
 
 ### A1 — 每设备一个 WPF/Avalonia 设备程序，启动时初始化 IHost
 
-每个设备程序是一个 WPF 或 Avalonia 桌面程序，启动时创建并启动 `IHost` 通用主机；同一个 IHost/进程承载 Business、设备服务、驱动、后台服务与 WebAPI。组合根通过 `IServiceCollection` 扩展方法注册模块；WPF/Avalonia 本地 UI 直接调用同一 DI 容器中的业务服务，Blazor 通过该 IHost 中的 WebAPI 调用业务服务，WebAPI 入口不直接调用驱动。设备程序是设备所有者，不能各自打开 SDK 连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止（已确认）**，没有默认后台驻留。设备粒度、跨机器访问与并发权限仍需确认。
+每个设备程序是一个 WPF 或 Avalonia 桌面程序，启动时创建并启动 `IHost` 通用主机；同一个 IHost/进程承载 Business、设备服务、驱动、后台服务与 WebAPI。组合根通过 `IServiceCollection` 扩展方法注册模块；WPF/Avalonia 本地 UI 直接调用同一 DI 容器中的业务服务，Blazor 通过该 IHost 中的 WebAPI 调用业务服务，WebAPI 入口不直接调用驱动。设备程序是设备所有者，不能各自打开 SDK 连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止（已确认）**，没有默认后台驻留。**平板通过 Blazor 跨机器访问、多个 UI 同时读写同一设备（已确认）**；所有写命令必须经过设备程序的统一应用服务/命令仲裁入口，设计幂等、排队/串行化、超时/取消与冲突返回。设备粒度与权限细节仍待确认。
 
 ### A2 — 原生 x64 P/Invoke 与目标框架
 
@@ -77,7 +79,7 @@
 
 ### A5 — 生产安全
 
-保留验证基线的 loopback 限制；生产前补齐操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界、危险命令控制与日志。Blazor 无认证验证站点不得直接暴露到生产网络。
+跨机器 WebAPI 访问和多 UI 同时读写已确认，因此生产前必须补齐用户认证、调试/操作/只读角色授权、审计、Blazor 与设备 WebAPI 间的 HTTPS/TLS 或受控服务凭据、防火墙/网络边界、危险命令控制与日志。验证基线（loopback、无认证）只能用于开发，不得直接暴露到生产网络。
 
 ### A6 — 业务域与驱动边界
 
@@ -90,7 +92,7 @@
 ## 5. 仍待你回答的问题
 
 1. “每个设备一个程序”的粒度：一台机台/工位一个 WPF/Avalonia 设备程序，还是每个 PLC、相机、运动控制器各一个？同一设备是否只运行 WPF/Avalonia 的其中一个？
-2. Blazor 的 WebAPI 边界与多 UI 并发：Blazor 只在本机访问，还是需要跨机器访问？是否允许多个 UI 同时读写同一台设备？哪些只读？谁可下发运动/视觉命令？
+2. Blazor 部署与权限：Blazor Web 宿主部署在哪台机器？平板是否只访问 Blazor 网页、再由 Blazor 调用设备 WebAPI，还是浏览器会直接访问 WebAPI？平板“调试设备”的角色允许哪些读写？用户认证由谁提供，角色如何划分？
 3. .NET 的“实时闭环/插补/安全联锁”具体是哪一种？控制周期、抖动、最大停机响应、安全等级（如 PL/SIL）以及现在由什么控制器/安全回路负责？
 4. 各品牌/型号的原生 SDK 清单：版本、DLL、头文件、x64、调用约定/导出函数、许可证、是否能提供最小示例与 Windows 测试环境？哪些型号只有 .NET Framework 托管封装、没有可用的原生 C ABI？
 5. 生产工控机的 Windows 版本，是否支持并允许安装 .NET 10 运行时用于 WPF/Avalonia、IHost 和 WebAPI？
