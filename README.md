@@ -32,6 +32,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 | [Security and Threat Model](docs/SECURITY.md) | 安全与威胁模型（英文） |
 | [工业集成适配评估](docs/industrial-integration.md) | PLC、MES、文件服务器、HIVE、运动控制、视觉对当前架构的适配与待确认问题 |
 | [设备程序、旧版 SDK 与实时边界](docs/device-runtime.md) | 每设备一个程序、旧 SDK 目标框架、多 UI 访问与 .NET 实时/安全边界（D14 修订） |
+| [HMI 功能与设备人机界面](docs/hmi.md) | 本地 HMI 的候选范围、交互要求、架构影响与待确认问题（D15） |
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |

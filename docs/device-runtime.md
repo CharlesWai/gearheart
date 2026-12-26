@@ -6,6 +6,7 @@
 ## 1. 已明确的设备程序形态
 
 - **设备程序是一个 WPF 或 Avalonia 桌面程序。** 程序启动时初始化 **`IHost` 通用主机**，用 Microsoft DI/IoC 承载业务服务、设备和供 Blazor 访问的 WebAPI。
+- **设备程序还有一个 HMI 功能。** 当前理解为 WPF/Avalonia 的本地界面承担现场 HMI；是否另有独立 HMI 项目/窗口待确认。候选范围、交互要求与待确认问题见 [HMI 功能](hmi.md)（D15）。
 - **WPF/Avalonia 本地 UI 和 WebAPI 在同一个 `IHost`/同一进程中**；它们调用同一套 Business 服务和端口。
 - **Blazor Web 端不是设备驱动宿主**：它通过 HTTP 调用设备程序暴露的 WebAPI 访问设备。
 - 每台设备一个设备程序；可能多个 UI 项目共享框架，Blazor 是其中通过 WebAPI 访问设备的客户端。

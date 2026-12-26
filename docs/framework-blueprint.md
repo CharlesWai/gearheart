@@ -3,7 +3,7 @@
 - 状态：**Proposed — 等待确认，不授权创建源码**
 - 工作名：`AppFoundation`（可改）
 - 日期：2026-12-26
-- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [设备程序、旧版 SDK 与实时边界](device-runtime.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
+- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [设备程序、旧版 SDK 与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 目标与非目标
 
@@ -29,7 +29,7 @@
 
 ### 真实业务范围已补充（生产化待确认）
 
-已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。最新补充：每设备一个 **WPF 或 Avalonia 桌面设备程序**，启动时初始化 IHost 通用主机，同一进程承载 Business、驱动和供 Blazor 访问的 WebAPI；本地桌面 UI 走进程内业务服务，Blazor 通过 HTTP WebAPI 进入同一服务。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过原生 x64 P/Invoke 接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。** Mac 仅用于开发且未来可能有 macOS 客户端；.NET 被期望承担实时闭环/插补/安全联锁。评估见[工业集成业务范围与架构适配评估](industrial-integration.md)，修订后的宿主形态、目标框架与实时边界见[设备程序、旧版 SDK 与实时边界](device-runtime.md)。需要先确认 D14 和其中第 8 节的问题。
+已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉，以及设备程序的 **HMI 功能**。最新补充：每设备一个 **WPF 或 Avalonia 桌面设备程序**，启动时初始化 IHost 通用主机，同一进程承载 Business、驱动和供 Blazor 访问的 WebAPI；本地桌面 UI 走进程内业务服务（候选 HMI 界面），Blazor 通过 HTTP WebAPI 进入同一服务。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过原生 x64 P/Invoke 接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。** Mac 仅用于开发且未来可能有 macOS 客户端；.NET 被期望承担实时闭环/插补/安全联锁。评估见[工业集成业务范围与架构适配评估](industrial-integration.md)，修订后的宿主形态、目标框架与实时边界见[设备程序、旧版 SDK 与实时边界](device-runtime.md)，HMI 候选范围与问题见[HMI 功能](hmi.md)。需要先确认 D14、D15 和其中第 8 节的问题。
 
 D14 未确认前，本文档的项目结构、目标框架、Blazor 仅 loopback、本地 JSON 验证与验收仍只作为**第一轮验证切片**的基线；不把生产网络、设备控制或客户系统接入偷偷加入这一轮。首轮的“验证工单”只验证技术链路，可以在真实模块到来后替换或降级为测试夹具。任何由此新增的 NuGet 包、DSH 插件或 MCP 仍按同一确认规则处理。
 

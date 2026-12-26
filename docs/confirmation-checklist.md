@@ -11,6 +11,7 @@
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
 - `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
+- 设备程序还包含 [HMI 功能](hmi.md)；候选范围与待确认问题见 D15。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -151,6 +152,12 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 - **A7 — 模拟与验证**：模拟驱动用于无硬件 CI；真实 SDK/硬件/客户系统必须在 Windows x64 上验收，不以 Mac 编译成功代替。
 
 请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、**Blazor 宿主部署位置与平板调试权限、用户认证方式**、实时/安全的具体含义与指标、各 SDK 的原生 DLL/P/Invoke 清单，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；原生 DLL、NuGet 包和版本仍按确认规则处理。
+
+### D15 — HMI 功能
+
+你补充设备程序还包含 HMI 功能。当前建议：**本地 WPF/Avalonia 桌面界面承担现场 HMI**；HMI 是同一设备程序中的 UI 功能，复用共享 ViewModel、Business 服务、IHost 和同一个命令仲裁入口，不直接访问驱动，也不承担安全级联锁。候选范围（状态总览、操作控制、报警/事件、参数/配方、诊断、操作员身份）和交互要求见 [HMI 功能](hmi.md)。
+
+请回答 [hmi.md 第 6 节](hmi.md) 的问题：HMI 是否就是 WPF/Avalonia 界面或另有独立程序；HMI 硬件与屏幕/触摸方式；必须实现的功能和可下发命令；权限、报警语义、刷新频率、身份认证、数据存储/MES/HIVE 集成。D15 仍为待确认，不授权添加持久化/认证/UI 等新 NuGet 包或开始源码。
 
 ## 本次确认不包含
 
