@@ -4,6 +4,8 @@
 - 日期：2026-12-26
 - 版本来源：当日直接查询 nuget.org 的包版本索引；实际还原后以 `packages.lock.json` 为准
 
+> **D14 target review:** The matrix below and the direct-package baseline describe the first validation slice. Real device drivers must follow the vendor SDK's supported runtime; do not force `.NET 10` (or `netstandard2.0` for all adapters) on them. See [设备程序、旧版 SDK 与实时边界](device-runtime.md). No vendor SDK or extra package is approved by this note.
+
 ## 1. 确认规则
 
 1. 除 `CommunityToolkit.Mvvm` 与 Avalonia 是由需求指定的技术选型外，引入任何其他 NuGet 包前都要得到你的明确确认。
@@ -14,7 +16,7 @@
 
 ### 目标框架与兼容性核实（本轮新增）
 
-按照你的补充约束：**`Business`、`Presentation` 与每个 `Drivers.*` 改为 `netstandard2.0`；UI 与测试项目保持 .NET 10**，其中 Avalonia/Blazor 为 `net10.0`、WPF 为 `net10.0-windows`、测试为 `net10.0`。
+第一轮验证切片按以下约束：**`Business`、`Presentation` 与验证用 `Drivers.*` 为 `netstandard2.0`；UI 与测试项目保持 .NET 10**，其中 Avalonia/Blazor 为 `net10.0`、WPF 为 `net10.0-windows`、测试为 `net10.0`。**真实设备驱动/设备程序不适用这一固定结论；依 D14 按厂商 SDK 的实际支持决定。**
 
 已下载这些候选包并查看包内 `lib/` 资产与 `.nuspec`：
 

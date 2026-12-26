@@ -19,7 +19,7 @@
 
 GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后使用 GitHub Actions；在真实业务与部署目标明确前，不虚构发布步骤。详见 [CI/CD 基线](docs/ci-cd.md)。
 
-已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。分层骨架可以承接，但生产运行时、驱动目标框架、网络/一致性与现场安全仍需按[工业集成适配评估](docs/industrial-integration.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
+已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉；最新补充为每设备一个程序、可能多个 UI 访问框架、厂商 SDK 仅支持旧版运行时与 Windows x64。分层骨架可以承接，但驱动目标框架、设备所有权、实时/安全边界与生产网络仍需按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
 
 ## 先读什么
 
@@ -31,6 +31,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 | [Design Principles](docs/DESIGN.md) | 设计原则（英文）：架构与 UI/UX、无障碍、本地化 |
 | [Security and Threat Model](docs/SECURITY.md) | 安全与威胁模型（英文） |
 | [工业集成适配评估](docs/industrial-integration.md) | PLC、MES、文件服务器、HIVE、运动控制、视觉对当前架构的适配与待确认问题 |
+| [设备程序、旧版 SDK 与实时边界](docs/device-runtime.md) | 每设备一个程序、旧 SDK 目标框架、多 UI 访问与 .NET 实时/安全边界（D14 修订） |
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |

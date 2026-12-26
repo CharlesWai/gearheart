@@ -9,7 +9,7 @@
 ## 推荐方案一页摘要
 
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
-- 基础类库 `Business`、`Presentation` 与各 `Drivers.*` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。**厂商 SDK 驱动可能需要目标框架例外，见 D14 / A2，待确认。**
+- `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备驱动/设备程序的目标框架按厂商 SDK 实际支持决定（可能为 `net48` x64），**不再假定为 .NET 10 或 netstandard2.0**，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
@@ -138,17 +138,19 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 ### D14 — 工业业务生产化架构增补
 
-已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。推荐接受[工业集成业务范围与架构适配评估](industrial-integration.md)中的 A1–A7 作为生产化增补方向：
+已收到你的真实业务范围（PLC、MES、文件服务器、HIVE、运动控制、视觉），以及最新答复：每设备一个程序、可能多个 UI 访问框架、Mac 用于开发且未来可能有 macOS 应用、厂商 SDK 为 Windows x64 旧版运行时（不支持 .NET 10），以及 .NET 承担实时闭环/插补/安全联锁的期望。
 
-- **A1**：增加无界面的 Windows 站点运行宿主，独占设备、业务调度、重试和持久工作流状态；UI 通过受控客户端接口访问，不再让每个 UI 各自连设备；
-- **A2**：核心库继续保持 `netstandard2.0`；厂商 SDK 驱动按 SDK 的实际支持使用目标框架（如 `net10.0-windows`），并记录例外；
-- **A3**：离线开发硬要求不变，但生产运行允许受控网络连接；重写断网降级、排队与恢复规则；
-- **A4**：安全与硬实时运动控制留给认证控制器/驱动；.NET 只做监督命令与编排；同一设备只能有一个所有者；
-- **A5**：生产前补齐操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界；Blazor 的 loopback 验证不作为生产部署；
-- **A6**：按业务域定义端口和模块，驱动按协议/厂商独立，不造万能驱动接口；
-- **A7**：加入模拟驱动、无硬件 CI 与 Windows 现场/联调验收。
+推荐按[工业集成业务范围与架构适配评估（第二版）](industrial-integration.md)和[设备程序、旧版 SDK 与实时边界](device-runtime.md)修订方向：
 
-同时请回答评估中的 Q1–Q7（生产宿主与设备所有权、macOS 角色、运动控制的实时边界、PLC/运动/视觉协议与 SDK、HIVE 的真实身份/接口、MES/文件/HIVE 数据流与失败容忍度、现场权限与网络边界）。D14 只是方向确认，不授权添加任何厂商 SDK、NuGet 包、工具或直接开写源码；具体包与版本仍按 NuGet 闸门逐项确认。
+- **A1 — 每设备一个设备所有者**：设备程序独占自己的 PLC、运动控制器、相机；多个 UI 不得各自打开 SDK。若多 UI 同时访问或 SDK 与 .NET 10 UI 不兼容，采用“设备宿主 + 受控客户端契约”。
+- **A2 — 目标框架跟随厂商 SDK**：核心 Business/Presentation 保持 `netstandard2.0`；UI 保持 .NET 10（生产机 OS 待确认）；设备程序/驱动按 SDK 实际支持决定（可能 `net48` x64），**撤回上一版的 net10.0-windows 建议**；不能直接引用时用进程边界。
+- **A3 — 网络与可靠性**：保留离线开发要求，但生产需处理 MES/HIVE/文件服务器断网、重试、幂等、暂存与恢复。
+- **A4 — 实时与安全边界**：如果由厂商控制器执行闭环/插补、.NET 仅下命令和监控，则可承接；若 .NET 在普通 Windows 上自行计算硬实时闭环/插补，当前不能确认；安全级联锁须按风险评估由安全控制器/安全回路承担，普通 .NET 进程不能自动承诺。
+- **A5 — 生产安全**：操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界仍待补；Blazor loopback 验证不能直接用于生产。
+- **A6 — 业务域与驱动边界**：不造万能驱动；按业务能力/协议/厂商独立建模。
+- **A7 — 模拟与验证**：模拟驱动用于无硬件 CI；真实 SDK/硬件/客户系统必须在 Windows x64 上验收，不以 Mac 编译成功代替。
+
+请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 7 节：每个设备程序的粒度、多个 UI 是否并发读写、SDK 清单与运行时、实时/安全的具体含义与指标，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；具体包与版本仍按 NuGet 闸门逐项确认。
 
 ## 本次确认不包含
 

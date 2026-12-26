@@ -11,7 +11,7 @@
 ## 不可违反的约束
 
 1. **全 .NET**：生产代码和测试只用 .NET/C#。不加入 npm/TypeScript 业务工程、Python 服务或自定义 JavaScript 业务规则。Blazor 的框架自带脚本允许；不引入 CDN、在线字体/图标或运行时云依赖。
-   基础类库（Business、Presentation、`Drivers.*`）的目标框架是 `netstandard2.0`；UI 与测试项目是 .NET 10。不能为了写起来方便让基础类库引用只有 net10.0 才有的 API；如确需现代 API、额外兼容包或多目标，先征得确认。
+   基础类库 `Business`、`Presentation` 的目标框架是 `netstandard2.0`；UI 与测试项目是 .NET 10。第一轮验证用的 `Drivers.*` 原定 `netstandard2.0`，但 D14 正按厂商旧版 SDK 重审：**不得假定真实设备驱动能跑在 .NET 10 或 netstandard2.0**，也不得在 D14 确认前创建真实设备驱动。详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。不能为了写起来方便让基础类库引用只有 net10.0 才有的 API；如确需现代 API、额外兼容包或多目标，先征得确认。
 2. **UI 边界**：View 只做显示与交互；ViewModel 调用业务服务；业务服务通过业务层定义的驱动端口调用驱动。View/Code-behind 不得直接调用业务服务或驱动。ViewModel 不得直接访问驱动、文件系统或平台 API。
 3. **共享边界**：`AppFoundation.Presentation` 中的 ViewModel 不得引用 Avalonia、WPF、Blazor、`Microsoft.AspNetCore.*`、`System.Windows.*`、`IJSRuntime`、Dispatcher/Window 等 UI 类型。三套 UI 共享 ViewModel，不共享视图，不复制业务规则。
 4. **驱动独立性**：一个驱动项目只处理一类外部技术/资源；驱动不包含业务规则或 UI 知识，不引用另一个驱动。驱动接口由业务用例所需定义，不为每个小函数或每个类造接口。
@@ -34,7 +34,7 @@
 
 ## 工程约定
 
-- 目标框架按最新约束：`Business`、`Presentation`、`Drivers.*` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。
+- 第一轮验证切片的目标框架：`Business`、`Presentation` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。**真实设备驱动/设备程序的目标框架受 D14 修订约束：按厂商 SDK 的实际支持决定（可能是 `net48` x64 等），不得用 .NET 10 作为前提，详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。**
 - `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法通常以 `Async` 结尾（单元测试使用下文规定的 `AsyncTest`）并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。
@@ -149,7 +149,7 @@
 ### M7 — 保持文档同步更新
 
 - 每次改动即执行；每月做一次全量一致性巡检。
-- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
+- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
 - 用户确认状态变化（例如从 Proposed 到 Accepted）要如实记录；不要擅自把未确认的推荐项标成已确认。删除或重命名文件时同步修复全部 Markdown 相对链接与锚点。
 - 月检要对照 .csproj/集中包版本/CI workflow/锁文件与实际行为，找出过时或矛盾的说法，修正文档；无法验证的陈述写明未验证。
 - 完成标准：变更涉及的文档与代码在同一次审查中一致；链接/锚点可解析；没有人会按过时文档做出错误操作。文档未同步的变更不能视为完成。
@@ -172,5 +172,5 @@
 
 ## 文档与事实来源
 
-- 入口：[README](README.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
+- 入口：[README](README.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
 - 实现前以仓库当前内容和实际工具输出为准，不凭旧记忆断言版本、路径或已安装状态。无法核实时明确写出未核实。

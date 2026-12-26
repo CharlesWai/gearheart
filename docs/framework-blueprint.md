@@ -3,7 +3,7 @@
 - 状态：**Proposed — 等待确认，不授权创建源码**
 - 工作名：`AppFoundation`（可改）
 - 日期：2026-12-26
-- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
+- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [设备程序、旧版 SDK 与实时边界](device-runtime.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 目标与非目标
 
@@ -15,7 +15,7 @@
 4. 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI/IoC；每个模块用显式扩展方法注册，便于离线阅读、断点和替换。
 5. 在 macOS 上可开发、构建、测试并运行 Avalonia 与 Blazor；WPF 在 Windows 上做真实运行验收。
 6. 获确认后先交付一个可以端到端验证的薄切片，而不是只搭空壳工程。
-7. 按照后续约束，业务层、表现层和各驱动等基础类库使用 **`netstandard2.0`**，UI 与测试项目使用 **.NET 10**；基础类库不得无意依赖 net10 才有的 API。
+7. 按照后续约束，业务层、表现层等核心基础类库使用 **`netstandard2.0`**，UI 与测试项目使用 **.NET 10**；基础类库不得无意依赖 net10 才有的 API。真实设备驱动/设备宿主的目标框架按厂商 SDK 实际支持决定，D14 正在修订（见[设备程序、旧版 SDK 与实时边界](device-runtime.md)）。
 8. 面向全球：三份基础原则文档以英文为权威版本；用户可见文案有可本地化的边界，数据与展示遵守 locale-neutral 的存取与格式约定，具体见 [Product Principles](PRODUCT.md) 与 [Design Principles](DESIGN.md)。
 
 ### 第一轮明确不做
@@ -29,7 +29,7 @@
 
 ### 真实业务范围已补充（生产化待确认）
 
-已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。评估见[工业集成业务范围与架构适配评估](industrial-integration.md)：分层骨架可以承接，但第一轮验证切片的生产假设不足以直接承接现场业务；需要先确认 D14 的 A1–A7 与 Q1–Q7。
+已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。最新补充：每设备一个程序、可能多个 UI 访问框架、Mac 仅用于开发且未来可能有 macOS 应用、厂商 SDK 是 Windows x64 旧版运行时而不支持 .NET 10；.NET 被期望承担实时闭环/插补/安全联锁。评估见[工业集成业务范围与架构适配评估](industrial-integration.md)，修订后的目标框架与实时边界见[设备程序、旧版 SDK 与实时边界](device-runtime.md)。需要先确认 D14 和其中 R1–R6 的问题。
 
 D14 未确认前，本文档的项目结构、目标框架、Blazor 仅 loopback、本地 JSON 验证与验收仍只作为**第一轮验证切片**的基线；不把生产网络、设备控制或客户系统接入偷偷加入这一轮。首轮的“验证工单”只验证技术链路，可以在真实模块到来后替换或降级为测试夹具。任何由此新增的 NuGet 包、DSH 插件或 MCP 仍按同一确认规则处理。
 
@@ -104,6 +104,8 @@ tests/
 三套 UI **共享 ViewModel，不共享 XAML/Razor 视图**。Avalonia 用 `.axaml`，WPF 用 `.xaml`，Blazor 用 `.razor`，各自保持原生写法。
 
 ### 目标框架矩阵（按最新约束）
+
+> **D14 修订提示：** 下表是第一轮验证切片的候选矩阵。真实设备程序必须适配厂商 SDK 的运行时；用户已说明厂商 SDK 不支持 .NET 10，因此**不得把“Drivers.* 全是 netstandard2.0”或“驱动改用 net10.0-windows”当成已批准的规则**。修订建议见[设备程序、旧版 SDK 与实时边界](device-runtime.md)；D14 确认前不创建真实设备驱动。
 
 | 范围 | 目标框架 | 约束 |
 |---|---|---|
@@ -282,4 +284,4 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 4. WPF 的真实运行验收是否由 Windows 环境承担，以及离线包采用哪种交付方式。
 5. 是否接受基础类库全部使用 `netstandard2.0`（包括两个驱动），并接受首轮用 BCL 序列化/时间 API 以避免额外包；以及[GitHub CI/CD 基线](ci-cd.md)的边界。
 6. 是否接受新增的 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与现有蓝图一起作为基础基线；对应确认项为 D13。
-7. 是否接受[工业集成适配评估](industrial-integration.md)中的 A1–A7 作为后续生产化增补方向，并回答 Q1–Q7；对应确认项为 D14。确认方向后仍需按真实业务用例与厂商 SDK 清单更新本蓝图，不直接开始写源码。
+7. 是否接受已修订的[工业集成适配评估](industrial-integration.md)与[设备程序、旧版 SDK 与实时边界](device-runtime.md)作为后续生产化增补方向，并回答其中的 R1–R6；对应确认项为 D14。确认方向后仍需按真实业务用例与厂商 SDK 清单更新本蓝图，不直接开始写源码。
