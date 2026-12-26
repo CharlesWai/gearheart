@@ -71,12 +71,22 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 - 首轮测试范围见[框架蓝图](framework-blueprint.md#9-测试与验收)。不添加 UI 自动化包、Mock 库、断言库或覆盖率包。
 - 不选用 xUnit/NUnit；如果你更希望使用其中一个，请在确认时说明，我会把测试 SDK 换成你指定的那一套并重新列出直接/传递依赖。
 
+### HMI 本地持久化（D16，尚待确认）
+
+| 包 ID | 版本 | 使用位置 | 作用 |
+|---|---:|---|---|
+| `Microsoft.Data.Sqlite` | 10.0.16 | HMI SQLite 持久化驱动 | SQLite ADO.NET 提供程序；不用 EF Core |
+
+- 已知传递包：`Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 及 bundle 解析出的原生库/平台包；完整闭包以实际还原后的 lock 文件为准。
+- `Microsoft.Data.Sqlite` 与 `Microsoft.Data.Sqlite.Core` 为 MIT；`SQLitePCLRaw.*` 为 Apache-2.0。即使用户已要求“使用 SQLite”，具体 NuGet 包/版本与传递闭包仍按 NuGet 闸门等待 D16 的明确确认，未确认前不安装。
+- 这是为 HMI 的配方、报警、参数和本地身份数据新增的包；不添加 EF Core、Dapper、SQLCipher 或其他加密/ORM 包。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
+
 ## 3. 传递依赖与许可
 
 - 上述包会带入传递依赖与原生运行库。例如 Avalonia 桌面运行时需要其渲染、窗口系统、Skia 等配套包；`MSTest.Sdk` 会带入 MSTest 的测试框架/适配器等子包。**这些由 NuGet 解析，不是我们手工挑选的新依赖。**
 - 请确认是否接受“已批准的这些包及其解析出的完整传递闭包”。首次成功还原后，我会用 `packages.lock.json` 和 `dotnet list package --include-transitive` 的记录把完整闭包留档；如果实际解析出你不同意的包或版本，先停下来重新确认，不继续引入其他包。
 - 若你要求逐个传递包预先确认，请在回复中说明；我会先用包清单还原/解析到临时位置，逐项列出后再等你确认，期间不写源码、不提交包。
-- 上表各包采用 MIT 许可（以各 `.nupkg` 内 LICENSE 与版权文件为准）。还原后会在 `THIRD-PARTY-NOTICES.md` 集中记录直接包及实际使用的传递包；第一轮不选择开源许可证。
+- 已列 Avalonia/Microsoft/CommunityToolkit/MSTest 包采用 MIT 许可（以各 `.nupkg` 内 LICENSE 与版权文件为准）；待确认的 `SQLitePCLRaw.*` 传递包为 Apache-2.0。还原后会在 `THIRD-PARTY-NOTICES.md` 集中记录直接包及实际使用的传递包；第一轮不选择开源许可证。
 
 ## 4. 版本与可复现性
 

@@ -11,7 +11,7 @@
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
 - `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
-- 设备程序还包含 [HMI 功能](hmi.md)；候选范围与待确认问题见 D15。
+- 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包见 D16。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -155,9 +155,19 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 ### D15 — HMI 功能
 
-你补充设备程序还包含 HMI 功能。当前建议：**本地 WPF/Avalonia 桌面界面承担现场 HMI**；HMI 是同一设备程序中的 UI 功能，复用共享 ViewModel、Business 服务、IHost 和同一个命令仲裁入口，不直接访问驱动，也不承担安全级联锁。候选范围（状态总览、操作控制、报警/事件、参数/配方、诊断、操作员身份）和交互要求见 [HMI 功能](hmi.md)。
+已收到你的 HMI 答复：HMI 集成在现有 WPF/Avalonia 桌面界面；使用工控触摸屏或可触摸普通 Windows PC；HMI 需要读写 PLC 参数等；报警复位要立刻响应、尽量低延迟；操作员/调试/维护角色分级、权限可编辑可继承；本地 SQLite 校验密码 Hash 登录；配方、报警、参数需要 SQLite 持久化；报警通过 HTTP 发送到 HIVE。
 
-请回答 [hmi.md 第 6 节](hmi.md) 的问题：HMI 是否就是 WPF/Avalonia 界面或另有独立程序；HMI 硬件与屏幕/触摸方式；必须实现的功能和可下发命令；权限、报警语义、刷新频率、身份认证、数据存储/MES/HIVE 集成。D15 仍为待确认，不授权添加持久化/认证/UI 等新 NuGet 包或开始源码。
+建议并请确认：
+
+- HMI 仍是同一 WPF/Avalonia 设备程序中的 UI 功能，复用共享 ViewModel、Business、IHost 与统一命令仲裁入口，不直接访问驱动、不承担安全级联锁；
+- RBAC 权限模型、初始角色/权限矩阵与本地 SQLite 密码 Hash（PBKDF2-HMAC-SHA256，BCL 无新增包）见 [HMI 角色、权限与本地登录](hmi-access-control.md)；建议初始层级“操作员 → 维护 → 调试”，管理员单独管理权限；默认单父角色继承；
+- SQLite 持久化由独立驱动实现业务端口；报警复位本地路径不等待 HIVE，SQLite outbox 后台 HTTP 至少一次投递；见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)。
+
+仍需确认：PLC 参数分组/读写权限/范围/联锁；屏幕/Windows 版本；报警复位时延与语义；角色矩阵/管理员/是否多继承；HIVE HTTP 接口/鉴权/payload/重试/幂等；参数权威来源、配方版本/保留/备份；本地 HMI 与 Blazor/WebAPI 是否共用账号；数据库文件防篡改。D15 尚未整体确认。
+
+### D16 — SQLite NuGet 依赖（待确认）
+
+落实你的 SQLite 要求需要新增直接包 **`Microsoft.Data.Sqlite` 10.0.16**（MIT），即我建议的 SQLite ADO.NET 提供程序，不使用 EF Core。已知传递依赖包括 `Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等；完整闭包由首次还原后的 `packages.lock.json` 确认。未获确认前不添加此包、不还原、不提交锁文件。若你要加密 SQLite、ORM 或其他 SQLite 包，另行确认。
 
 ## 本次确认不包含
 
