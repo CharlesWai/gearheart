@@ -1,116 +1,123 @@
-# 设备程序（IHost WebAPI）、旧版 SDK 与实时边界（待确认）
+# 设备程序（WPF/Avalonia + IHost WebAPI）、旧版 SDK 与实时边界（待确认）
 
-- 状态：**Proposed — 已按你明确“设备程序是 IHost + IoC 的 WebAPI 程序”修订；尚未批准**
-- 日期：2026-12-26
+- 状态：**Proposed — 已按你最新澄清修订（2026-12-27）；尚未批准**
 - 相关文档：[工业集成适配评估](industrial-integration.md) · [框架蓝图](framework-blueprint.md) · [Security and Threat Model](SECURITY.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 已明确的设备程序形态
 
-- **每台设备一个程序**；该程序使用 **`IHost` + Microsoft DI** 托管 ASP.NET Core **WebAPI**，是设备服务的宿主。
-- Blazor 等 Web 端通过 **WebAPI** 访问设备；WPF、Avalonia 也可以作为 WebAPI 客户端。
-- Mac 端目前用于开发；未来可以有 macOS 客户端应用。
+- **设备程序是一个 WPF 或 Avalonia 桌面程序。** 程序启动时初始化 **`IHost` 通用主机**，用 Microsoft DI/IoC 承载业务服务、设备和供 Blazor 访问的 WebAPI。
+- **WPF/Avalonia 本地 UI 和 WebAPI 在同一个 `IHost`/同一进程中**；它们调用同一套 Business 服务和端口。
+- **Blazor Web 端不是设备驱动宿主**：它通过 HTTP 调用设备程序暴露的 WebAPI 访问设备。
+- 每台设备一个设备程序；可能多个 UI 项目共享框架，Blazor 是其中通过 WebAPI 访问设备的客户端。
+- Mac 当前用于开发；未来可能有 macOS 应用。
 - .NET 被期望承担实时闭环、插补和安全联锁。
 - PLC：倍福、欧姆龙、汇川等；运动控制器：雷塞、固高、正运动、金橙子等；相机：海康、巴斯乐、映美晶等（具体型号与官方拼写待清单确认）。
-- 相机链路：基于 TCP 的 GigE 与 USB；SDK 与运行环境是 **Windows 64 位**。
-- **厂商 SDK 不支持 .NET 10 是现实约束。** 不得将驱动层 TFMs 统一设为 `net10.0-windows` 或 `netstandard2.0`。
+- 相机链路：基于 TCP 的 GigE 与 USB；SDK 与运行环境是 Windows 64 位。
+- **厂商 SDK 不支持 .NET 10 是现实约束。** 不能把驱动层统一设为 `net10.0-windows` 或 `netstandard2.0`。
 
-此前建议的“通用无界面站点运行宿主”不再是单独的新框架；现在的具体形态是**每设备一个 IHost WebAPI 程序**。需要解决的剩余问题是：WebAPI 宿主使用现代 .NET，而旧厂商 SDK 运行在旧 .NET Framework 时，如何保持设备所有权与可运行性。
+之前的“独立无界面 WebAPI 设备程序”理解有误，已撤回：设备程序不是无界面的独立服务端程序，而是**由 WPF/Avalonia 启动并持有 IHost 的桌面程序**；WebAPI 是该 IHost 向 Blazor 提供的访问面。
 
-## 2. 已明确：设备程序的宿主结构
-
-设备程序是 ASP.NET Core 的 `IHost` 宿主（`WebApplication` 本身实现 `IHost`；也可以使用 HostBuilder + WebHost 的方式）：
+## 2. 正确的宿主结构与所有权
 
 ```text
-每台设备一个 IHost WebAPI 程序（Windows x64 生产宿主）
-  Program.cs / composition root
-    builder.Services
-      .AddDeviceBusiness()       // 业务服务与端口的模块扩展
-      .Add<Xxx>Driver()          // 该设备所需的驱动模块扩展
-      .AddDeviceWebApi();        // API 所需的控制器/端点/客户端约定
-  HTTP endpoint
-    -> 设备业务服务（Business）
-      -> 驱动端口
-        -> 独立驱动（厂商 SDK / 协议适配）
-  IHost 生命周期：启动、健康、停止；设备连接与命令由该宿主独占
+每台设备一个 WPF 或 Avalonia 桌面程序（同一时间选一种 UI 宿主）
+
+  UI 进程启动
+    └─ 创建并启动 IHost 通用主机
+         ├─ 配置 / Microsoft DI（AddXxx() 扩展注册各模块）
+         ├─ Business 服务 / 设备端口 / 独立驱动
+         ├─ 后台服务（连接、重连、调度、状态维护等）
+         └─ ASP.NET Core WebAPI（由该设备程序提供）
+
+  WPF/Avalonia View
+    └─ 共享 ViewModel → Business 服务（同一进程、同一 DI 容器）
+
+  Blazor Web
+    └─ 共享 ViewModel → 客户端 HTTP 服务 → WebAPI
+         → Business 服务 → 端口 → 驱动 → PLC / 运动控制器 / 相机
 ```
 
 规则：
 
-- 沿用现有的 `IServiceCollection` 扩展方法注册模式，不引入另一套容器或自研 host 生命周期；`IHost` 只作为官方宿主。
-- WebAPI 控制器/最小 API 只做传输层的参数接收、调用业务服务和返回结果，不写业务规则、不直接访问驱动或厂商 SDK。
-- 仍由 **Business 定义端口、独立驱动实现端口**。设备宿主是组合根，负责把具体驱动绑定到端口。
-- 设备宿主是 PLC、运动控制器和相机 SDK 连接的**唯一所有者**；HTTP 请求不能诱导两个并发连接直接写同一设备。设备端命令的串行化/排队、幂等、超时、取消与结果状态属于必须设计的行为。
-- UI 的 ViewModel 仍然只调用服务层；在 WebAPI 模式中，这个服务由**客户端 HTTP 服务代理**实现，再通过 WebAPI 调用设备程序。不要在 Blazor/WPF/Avalonia 中直接注入或调用设备驱动。
-- API 使用明确的 DTO/契约，不把厂商 SDK 类型、内部实体或数据库行直接泄露给客户端。接口/字段设计待真实用例确认。
-- ViewModel 面向的“业务服务契约”与 HTTP API 契约可以一致也可以分层，但不得为了复用接口而把 HTTP、状态码或序列化细节带进 Business。HTTP 服务的实现属于客户端适配层。
-- 模块的服务注册使用 `AddXxx()` 扩展；WebAPI 端点映射如需单独注册，也应在设备宿主相关模块中显式完成，不使用反射扫描。
+- **`IHost` 是设备程序的通用主机和组合根。** 使用 `IServiceCollection` 扩展方法注册各模块，不引入自研 Host、第二套容器或反射扫描。
+- 桌面的 WPF/Avalonia UI 与 WebAPI 必须调用同一套业务服务，不能各自复制一份规则；只有传输层入口不同。
+- **设备 SDK 连接和命令只有一个所有者**：该设备程序的 IHost 进程。Blazor 不能在其他进程中直接打开设备驱动或 SDK。
+- WPF/Avalonia 的本地 ViewModel 调用进程内业务服务；Blazor 的 ViewModel 调用 HTTP 客户端服务，再由设备 WebAPI 进入同一业务服务。ViewModel 仍然只依赖 UI 中立的服务契约。
+- 本地 UI 与 Blazor 并发访问同一设备时，由设备业务服务/设备驱动程序完成命令串行化、排队、幂等、超时和错误返回；不能靠两个 UI 各自判断状态。
+- `IHost` 的生命周期由桌面程序管理：程序启动时初始化/`StartAsync`，退出时正常停止；后台服务跟随该生命周期。若需要桌面窗口关闭后 Blazor 仍能访问设备，需要另行设计“宿主不随窗口退出”的运行方式或独立服务宿主，不能默认如此。
+- WebAPI 控制器/最小 API 只做协议适配：接收请求、调用业务服务并返回 DTO/结果，不写业务规则、不直接访问驱动。
+- 设备程序的业务、DI 和 WebAPI 基础组件来自已确认的 Microsoft 运行时/共享框架；仍不得自行引入其他 NuGet 包或第三方 Web 框架。
 
-> 使用 `Microsoft.NET.Sdk.Web` 会引用 `Microsoft.AspNetCore.App` 共享框架；`IHost`、ASP.NET Core WebAPI 与基础 DI 组件来自该框架，不等于获准新增其他第三方 NuGet 包。任何显式新增包仍需逐项确认。
+## 3. 目标框架与旧 SDK 的冲突
 
-## 3. 目标框架冲突：IHost WebAPI 宿主 vs. 旧厂商 SDK
+`IHost` + 当前 ASP.NET Core WebAPI 属于现代 .NET；旧厂商 SDK 可能只支持 `.NET Framework 4.8`。这两者在同一进程中不能靠修改 `<TargetFramework>` 合并。需要按 SDK 实际情况处理：
 
-`IHost` 与当前 ASP.NET Core WebAPI 是面向现代 .NET 的宿主技术；旧厂商 SDK 却可能只支持 .NET Framework 4.8。这两者不能靠修改 `<TargetFramework>` 简单合并。
-
-| 层次 | 候选目标框架 | 说明 |
+| 对象 | 候选目标框架 | 说明 |
 |---|---|---|
-| Business 契约、模型、端口 | `netstandard2.0` | 可同时被旧 SDK 适配程序与 .NET 10 宿主/UI 引用 |
-| Presentation（共享 ViewModel） | `netstandard2.0` | 供 .NET 10 UI 使用；不引用任何设备 SDK |
-| Avalonia、Blazor | `net10.0` | 作为 WebAPI 客户端；不直接加载厂商 SDK |
-| WPF | `net10.0-windows`（待确认生产机 Windows 支持） | Windows 操作客户端 |
-| 设备 WebAPI 宿主 | 支持 `IHost`/ASP.NET Core 的现代 .NET（建议 `net10.0`，有 Windows 专用代码时可 `net10.0-windows`） | 负责组合根、业务服务工作、HTTP 端点与设备所有权；不能假定可在 .NET Framework 4.8 上运行 |
-| 厂商 SDK 驱动/适配器 | **按 SDK 实际支持决定** | 可能为 `netstandard2.0` 引用、原生 x64 互操作，或 `net48` x64 的独立适配进程 |
-| 测试项目 | 核心库测试 `net10.0`；SDK 适配测试跟随被测宿主 | 旧 SDK 适配测试必须用 Windows x64 / 对应运行时 |
+| Business 契约、模型、端口 | `netstandard2.0` | 可被不同 .NET 运行时共享 |
+| Presentation（共享 ViewModel） | `netstandard2.0` | 供 UI 项目使用；不引用任何设备 SDK |
+| Blazor Web | `net10.0` | HTTP 客户端；不直接加载设备 SDK |
+| WPF 设备程序（IHost + WebAPI + UI） | 候选 `net10.0-windows`（待确认） | 同一进程里同时有 WPF、IHost、WebAPI；生产机 OS 是否支持 .NET 10 待确认 |
+| Avalonia 设备程序（IHost + WebAPI + UI） | 候选 `net10.0` 或 Windows 专用目标（待确认） | Mac 可用于无硬件开发/模拟；真实 Windows 厂商 SDK 不一定能加载 |
+| 厂商 SDK 驱动 | **按 SDK 实际支持决定** | 可能是 `netstandard2.0` 兼容包装、原生 x64 互操作，或只能 `net48` x64 |
+| 持久/后台服务 | 依附于设备程序的 IHost | 如果以后需要无桌面运行，另行确认服务化，不默认增加 |
 
-### 如果旧 SDK 不能加载进 net10 的设备宿主
+关键限制：
 
-不能直接在 net10 进程中引用 `net48` 程序集。建议按以下优先级处理，并需要你确认：
+- **WPF/Avalonia 设备程序如果使用 net10，就不能直接引用只支持 net48 的厂商 SDK 程序集。**
+- 如果厂商 SDK 是原生 x64 DLL，net10 进程可以评估 P/Invoke；这必须以实际 SDK 验证为准。
+- 如果 SDK 只能运行在 `.NET Framework 4.8`，在“设备程序保持 net10 WPF/Avalonia + IHost + WebAPI”的前提下，只能采用**旧 SDK 适配子进程**（net48 x64），由设备程序的 IHost 通过本机 IPC 调用。此时从业务上仍是一台设备一个设备程序/WebAPI，但物理上多一个 SDK 适配进程；需要你明确是否接受。
+- 如果要求“一台设备绝对只能有一个物理进程”，则必须确保 SDK 能在 net10 设备程序进程中加载；否则不能同时满足该要求和旧 SDK。
+- 不建议把整个 WPF/Avalonia 设备程序降级到 .NET Framework 4.8 来加载 SDK：现代 ASP.NET Core/IHost 对 .NET Framework 4.8 的支持不成立。若公司强制走旧框架，需要单独重新评估 Host/WebAPI/Avalonia 方案，不能当作当前架构的默认选项。
+- 具体 SDK、NuGet、原生运行库和许可证须逐项确认；Windows 构建机还需要相应 .NET Framework Developer Pack/运行时。不得因“只是构建/测试需要”就自行添加包。
 
-1. **同进程（首选）**：厂商 SDK 提供可用于 net10 的 .NET Standard/现代 .NET 包装，或 x64 原生 DLL 可通过受控 P/Invoke 使用；先验证具体 SDK，不能凭封装包名猜测。
-2. **旧 SDK 适配子进程（可行时的推荐替代）**：设备 WebAPI 宿主仍是 net10 的 `IHost`；为不能在 net10 加载的 SDK 启动一个独立的 `.NET Framework 4.8` x64 适配进程（按 SDK/冲突运行时隔离），通过本机 IPC 把驱动端口请求转给它。这样“一个设备程序”在业务上仍是一个 WebAPI 服务，但物理上有宿主 + SDK 适配子进程，必须明确接受还是不允许。
-3. **整个 WebAPI 宿主降回旧框架**：现代 ASP.NET Core/IHost 不支持 .NET Framework 4.8；不将过时且不受支持的 Web 栈作为本框架的默认方案。如果公司政策必须这样做，需要单独重新评估 WebAPI/Blazor 客户端方案。
+## 4. Blazor 与本地 UI 的访问边界
 
-`net48` 程序集不能被 net10 UI 项目直接 `ProjectReference`。即使将驱动放进独立子进程，Business/契约仍需以 `netstandard2.0` 共享。
+- **WPF/Avalonia 本地 UI**：在进程内通过 DI 调用 Business 服务，不必经过 HTTP 自调用。
+- **Blazor Web**：通过 HTTP 调用同一个设备程序 IHost 中的 WebAPI，然后进入同一 Business 服务。
+- Blazor 使用与 WPF/Avalonia 相同的共享 ViewModel，但它的服务实现是 HTTP 客户端代理，不依赖服务端驱动或厂商 SDK。
+- 必须定义一套明确的 HTTP API 契约和 DTO；不把厂商 SDK 类型或内部领域实体直接暴露给 Blazor。API 路由、版本、错误格式、幂等键和调用关联待业务用例确定。
+- 生产环境要考虑：WebAPI 监听地址与端口、HTTPS/TLS、认证、角色权限、审计、请求大小/限流和跨域设置。当前验证用 Blazor 的无认证、loopback 模式不能直接作为生产部署。
+- 当本地 UI 和 Blazor 同时操作同一设备时，只有一个设备所有者；命令由设备程序仲裁。**多个 UI 同时读状态可以按权限设计，但并发写命令/运动命令必须受控。**
 
-具体 SDK、NuGet、原生运行库、版本与许可证都需逐项确认；Windows 构建机还需要对应 .NET Framework Developer Pack/运行时。不得因为“只是构建/测试需要”就自行添加包。
+## 5. Mac 开发与未来的 macOS 应用
 
-## 4. Mac 开发与未来的 macOS 应用
+- 当前 Mac 用于开发：可以开发/测试 netstandard2.0 的 Business/Presentation、net10 的 Avalonia/Blazor，并在 Mac 上启动 IHost + WebAPI + fake 驱动。
+- Mac 不能假定加载 Windows x64 厂商 SDK；真实设备验证需要 Windows 设备程序。
+- 未来 macOS 应用可以采用同一套架构（Avalonia 启动 IHost），但只有在实际设备 SDK 可在 macOS 运行，或通过 Windows 设备程序/网关远程访问时，才能真正控制设备。不能直接假定 Windows 厂商 SDK 跨平台。
+- 若要求“Mac 离线直连设备”，需要另行验证 macOS 驱动或硬件接口；当前不承诺。
+- WPF 仍只在 Windows 上验收；Mac 不运行 WPF。
 
-- 当前 Mac 作为开发机：可开发/测试 netstandard2.0 的 Business/Presentation、net10 的 Avalonia/Blazor、IHost WebAPI 的跨平台部分（用 fake/模拟驱动）。
-- Mac 不能假定加载 Windows x64 厂商 SDK；真实硬件验证需要 Windows 宿主。若 WebAPI 宿主为 `net10.0-windows`，Mac 上至少应有一个目标为 `net10.0` 的模拟宿主/测试宿主用于开发和 CI。
-- 没有真实硬件时使用**模拟驱动或远程 Windows 设备宿主**，不使用生产设备做开发试验。
-- 未来 macOS 应用作为设备 WebAPI 的客户端，通过受控 HTTP 接口访问 Windows 设备程序；不要把 Windows 厂商 SDK 塞进 macOS 进程。
-- 若未来要求 Mac 脱离 Windows 直连设备，需要另有 macOS 可运行的驱动/网关/硬件接口，当前不承诺。
-- WPF 仍在 Windows 上验收；Mac 不运行 WPF。Blazor 可以在本机开发，但生产访问仍需要验证 WebAPI 地址、认证和权限。
+## 6. 实时闭环、插补与安全联锁：仍需精确拆解
 
-## 5. 实时闭环、插补与安全联锁：仍需精确拆解
-
-你提出“.NET 承担实时闭环/插补/安全联锁”。这三种含义必须分开，不能笼统确认：
+你提出“.NET 承担实时闭环/插补/安全联锁”。这三种职责必须分开，不能笼统确认：
 
 | 实际含义 | 架构判断 |
 |---|---|
-| 厂商运动控制器/驱动器负责伺服闭环与插补；.NET 通过 SDK 下运动命令、切换轨迹、读状态并处理完成/报警 | **可以承接**：控制算法和硬实时仍在控制器硬件内。应明确这不是 .NET 进程自己在计算实时闭环 |
-| .NET 进程在通用 Windows 上按固定周期计算插补/伺服闭环，并把设定值发给驱动器 | **当前不能确认**。标准 Windows + 普通 .NET 线程/GC 不提供硬实时保证；需要确定实时运行时、抖动上限、最坏响应和失败保护，可能需要实时 OS/扩展或专用控制器 |
+| 厂商运动控制器/驱动器负责伺服闭环与插补；.NET 设备程序通过 SDK 下运动命令、切换轨迹、读状态并处理完成/报警 | **可以承接**：控制算法和硬实时仍在控制器硬件内。应明确这不是 .NET 进程自己在计算实时闭环 |
+| .NET 设备程序在通用 Windows 上按固定周期计算插补/伺服闭环，并把设定值发给驱动器 | **当前不能确认**。标准 Windows + 普通 .NET 线程/GC 不提供硬实时保证；需要确定实时运行时、抖动上限、最坏响应和失败保护，可能需要实时 OS/扩展或专用控制器 |
 | 安全联锁、急停、安全门、防撞由 .NET 普通进程判定并作为安全功能 | **不应默认接受**。安全功能通常需按适用机械/功能安全标准做风险评估、冗余/诊断与认证，由安全 PLC、安全继电器、安全驱动器/安全控制器承担。.NET 可做非安全级的工艺联锁、报警和状态管理；若要求按安全等级实现，需独立安全设计、认证和硬件选型 |
 
-请提供：控制周期、允许抖动、从检测到停机的最大响应时间、要求的安全等级（如 PL/SIL）、安全功能清单，以及客户/公司已有的认证安全控制器、运动控制器或安全回路。没有这些数据，无法对硬实时/安全功能做负责任承诺。
+请提供：控制周期、允许抖动、从检测到停机的最大响应时间、安全等级（如 PL/SIL）、安全功能清单，以及客户/公司已有的认证安全控制器、运动控制器或安全回路。没有这些数据，无法对硬实时/安全功能做负责任承诺。
 
-如果最终确定是“控制器执行闭环/插补，.NET 负责命令、联动和监控”，现有分层可以继续；如果要求 .NET 自身承担硬实时闭环或安全功能，必须在开始业务编码前另立**实时/安全架构评审**，不能把普通 WebAPI 设备程序当作实时控制器。
+如果最终确定是“控制器执行闭环/插补，.NET 负责命令、联动和监控”，现有分层可以继续；如果要求 .NET 设备程序自身承担硬实时闭环或安全功能，必须在开始业务编码前另立**实时/安全架构评审**，不能把普通 WPF/Avalonia 设备程序当作实时安全控制器。
 
-## 6. 其他已确认/仍待确认的约束
+## 7. 其他约束
 
 - **生产网络与可靠性**：MES、文件服务器、HIVE 和 PLC 不保证永久在线；需要超时、重连、幂等、重试边界、本地暂存与恢复。离线开发要求仍成立，但生产要有断网降级策略。
-- **生产安全**：操作员身份/权限/审计、客户系统凭据、OT/IT 网络分区仍需补；验证用无认证 Blazor/loopback 不能直接暴露到生产网络。WebAPI 一旦被 Blazor 访问，必须明确监听地址、协议、认证、授权、TLS 和审计。
+- **生产安全**：操作员身份/权限/审计、客户系统凭据、OT/IT 网络分区仍需补；验证用无认证 Blazor/loopback 不能直接暴露到生产网络。
 - **业务与驱动边界**：按设备能力/业务域定义端口，按协议/厂商/设备类独立驱动；不建万能驱动，不把厂商 SDK 类型带入 ViewModel。
 - **可测试性**：模拟驱动/模拟 WebAPI 是 Mac 与 CI 无硬件测试的必要条件；真实 SDK、真实硬件与客户系统必须在 Windows x64 上验收，不以 Mac 编译成功代替。
-- **服务生命周期**：`IHost` 应有明确的启动失败、健康检查、优雅停止与错误处理；设备连接由它管理，避免请求级创建长连接。
+- **服务生命周期**：IHost 应有明确的启动失败、健康检查、优雅停止与错误处理；设备连接由它管理，避免请求级创建长连接。
 
-## 7. 需要你确认的下一组问题
+## 8. 需要你确认的下一组问题
 
-1. **设备程序粒度**：一台机台/工位一个 `IHost` WebAPI 程序（内部管理该设备的 PLC、运动控制器、相机驱动），还是每个 PLC、相机、运动控制器各一个 WebAPI 程序？该程序是否还需要带本地 UI？
-2. **SDK 与运行时的衔接**：各品牌/型号 SDK 是否能在 .NET 10 的 WebAPI 宿主中同进程加载（需要 .NET Standard/现代包装或原生 x64 互操作），还是只能运行在 `.NET Framework 4.8`？如果只能后一种，你是否接受“net10 WebAPI 宿主 + net48 旧 SDK 适配子进程”，还是坚持单个物理进程？
-3. **多 UI 并发权限**：是否允许多个 UI 同时读写同一台设备？是否区分只读监视与可写操作？谁可以下发运动/视觉命令？同一设备是否同一时刻只允许一个操作员？
-4. **实时与安全**：上表三种含义中，你的实际要求是哪一种？周期、抖动、最大停机响应和安全等级是什么？哪些安全功能必须由认证硬件承担？
-5. **生产设备 Windows 版本**：工控机是什么 Windows/位数，是否已安装 .NET Framework 4.8？是否允许安装 .NET 10 运行时用于设备 WebAPI/UI？
-6. **客户 HIVE、MES、文件服务器**：接口协议、数据量、鉴权方式、失败容忍度（此前仍未收到具体答复）。
+1. **设备程序粒度与 UI 二选一**：一台机台/工位一个 WPF 或 Avalonia 设备程序（内部管理该设备的 PLC、运动控制器、相机驱动），还是每个 PLC、相机、运动控制器各一个设备程序？同一台设备运行时是否只会启动 WPF 或 Avalonia 的其中一个？
+2. **IHost 生命周期**：WPF/Avalonia 窗口关闭或程序退出时，IHost 和 WebAPI 是否一起停止？是否要求关闭窗口后 Blazor 还能继续访问设备，从而需要后台运行/托盘或独立服务？
+3. **SDK 与运行时的衔接**：各品牌/型号 SDK 是否能在 .NET 10 的 WPF/Avalonia 设备程序中同进程加载（需要 .NET Standard 包装或原生 x64 互操作），还是只能运行在 `.NET Framework 4.8`？如果只能后一种，你是否接受“net10 设备程序 + net48 旧 SDK 适配子进程”，还是要求绝对单进程？
+4. **Blazor 的访问边界**：Blazor 只在本机访问设备程序的 WebAPI，还是需要跨机器/局域网访问？是否允许多个 UI 同时读写同一台设备？哪些是只读监视？谁可以下发运动/视觉命令？
+5. **实时与安全**：上表三种含义中，你的实际要求是哪一种？周期、抖动、最大停机响应和安全等级是什么？哪些安全功能必须由认证硬件承担？
+6. **生产设备 Windows 版本**：工控机是什么 Windows/位数，是否已安装 .NET Framework 4.8？是否允许安装 .NET 10 运行时用于 WPF/Avalonia、IHost 和 WebAPI？
+7. **客户 HIVE、MES、文件服务器**：接口协议、数据量、鉴权方式、失败容忍度（此前仍未收到具体答复）。
 
-请优先回答第 1–4 项；它们决定是否能在保留 `IHost` WebAPI 设备程序的同时兼容旧 SDK，以及实时/安全目标是否需要新的平台方案。
+请优先回答第 1–4 项；它们决定单个设备程序的进程模型、IHost 生命周期、旧 SDK 适配方式以及 Blazor WebAPI 的安全边界。

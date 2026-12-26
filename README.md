@@ -19,7 +19,7 @@
 
 GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后使用 GitHub Actions；在真实业务与部署目标明确前，不虚构发布步骤。详见 [CI/CD 基线](docs/ci-cd.md)。
 
-已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉；已明确每设备一个 **`IHost` + IoC 的 WebAPI 设备程序**，Blazor 等通过 WebAPI 访问，Mac 用于开发且未来可能有 macOS 客户端，厂商 SDK 仅支持旧版运行时与 Windows x64。分层骨架可以承接，但驱动目标框架、设备粒度、实时/安全边界与生产网络仍需按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
+已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉；已明确每设备一个由 **WPF 或 Avalonia 启动的 IHost 通用主机设备程序**，同一进程承载业务、驱动和 WebAPI，Blazor 通过该 WebAPI 访问。Mac 用于开发且未来可能有 macOS 客户端，厂商 SDK 仅支持旧版运行时与 Windows x64。分层骨架可以承接，但驱动目标框架、IHost 生命周期、实时/安全边界与生产网络仍需按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
 
 ## 先读什么
 
