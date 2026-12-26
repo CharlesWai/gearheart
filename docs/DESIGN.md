@@ -85,7 +85,8 @@ See [Framework blueprint §2–3](framework-blueprint.md#2-分层与调用方向
 
 ### D9 — Boring, inspectable code beats clever abstraction
 
-- Use small focused types with names from the business or the real external boundary. Avoid `Manager`, `Helper`, `BaseService`, and marker layers unless they express a specific responsibility.
+- Use small focused types with names from the business or the real external boundary. A name must make its role or action clear without a comment; fix the name before writing an explanatory comment. Avoid `Manager`, `Helper`, `BaseService`, and marker layers unless they express a specific responsibility.
+- Do not keep mutable process-wide state in static fields or properties. Prefer an instance registered with an explicit DI lifetime. Static extension methods and pure functions are allowed when they hold no state.
 - No runtime code generation, dynamic proxies, hidden reflection discovery, or IL weaving for ordinary module wiring or mapping. Explicit mapping and explicit `AddXxx()` calls are acceptable when they make the path readable.
 - Do not suppress warnings, swallow exceptions, or use blanket `try/catch` to get a green build. A warning is either fixed or narrowly and knowingly suppressed with a reason.
 - Keep source comments short and focused on *why*; clear names and small functions should explain the *what*. When background, trade-offs, or data flow need a longer explanation, write a focused Markdown document linked from the documentation tree instead of an essay in code.
