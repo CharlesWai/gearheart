@@ -9,7 +9,7 @@
 ## 推荐方案一页摘要
 
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
-- `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备驱动/设备程序的目标框架按厂商 SDK 实际支持决定（可能为 `net48` x64），**不再假定为 .NET 10 或 netstandard2.0**，见 D14。
+- `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
@@ -138,19 +138,19 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 ### D14 — 工业业务生产化架构增补
 
-已收到你的真实业务范围（PLC、MES、文件服务器、HIVE、运动控制、视觉），以及最新答复：每设备一个程序、可能多个 UI 访问框架、Mac 用于开发且未来可能有 macOS 应用、厂商 SDK 为 Windows x64 旧版运行时（不支持 .NET 10），以及 .NET 承担实时闭环/插补/安全联锁的期望。
+已收到你的真实业务范围（PLC、MES、文件服务器、HIVE、运动控制、视觉），以及最新答复：每设备一个 WPF/Avalonia 设备程序、启动时初始化 IHost 通用主机、同一进程承载业务/驱动/WebAPI，Blazor 通过 WebAPI 访问；窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过原生 x64 P/Invoke 接入（不再规划旧 .NET Framework SDK 适配子进程）；.NET 承担实时闭环/插补/安全联锁的期望。跨机器访问、多个 UI 同时读写同一设备仍待回答。
 
 推荐按[工业集成业务范围与架构适配评估（第二版）](industrial-integration.md)和[设备程序、旧版 SDK 与实时边界](device-runtime.md)修订方向：
 
-- **A1 — 每设备一个 WPF/Avalonia 设备程序，启动时初始化 IHost**：每设备一个桌面设备程序；启动时创建 `IHost` 通用主机，**同一 IHost/进程**承载 Business、设备服务、驱动和 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务；Blazor 经该 WebAPI 进入同一业务服务。WebAPI 入口不直接访问驱动；多个 UI 不能各自打开 SDK。设备粒度、IHost 生命周期与并发权限仍待确认。
-- **A2 — 设备程序与厂商 SDK 的运行时衔接**：核心 Business/Presentation 保持 `netstandard2.0`；WPF/Avalonia 设备程序使用支持 IHost/ASP.NET Core 的现代 .NET（候选 `net10.0-windows` / `net10.0`）。厂商 SDK 按自身支持决定，可能只能 `net48` x64；SDK 不能加载进 net10 设备程序时，拟用“net10 WPF/Avalonia 设备程序 + net48 旧 SDK 适配子进程”，是否接受待确认。**撤回 net10.0-windows 驱动建议。**
+- **A1 — 每设备一个 WPF/Avalonia 设备程序，启动时初始化 IHost**：每设备一个桌面设备程序；启动时创建 `IHost` 通用主机，**同一 IHost/进程**承载 Business、设备服务、驱动和 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务；Blazor 经该 WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止（已确认）**，不默认后台驻留。设备粒度、跨机器访问与并发权限仍待确认。
+- **A2 — 原生 x64 P/Invoke 与目标框架**：核心 Business/Presentation 保持 `netstandard2.0`；WPF/Avalonia 设备程序使用 .NET 10（WPF 候选 `net10.0-windows`；Avalonia 加载 Windows 原生 SDK 时运行于 Windows x64）。厂商 SDK 通过**原生 x64 P/Invoke**调用；**不再规划旧 SDK 适配子进程，也不要求厂商提供 .NET 10 托管 SDK**。驱动封装目标随宿主/互操作需求决定，不强制 `netstandard2.0`；Windows 64 位原生 DLL/头文件/许可证和调用约定待清单确认。
 - **A3 — 网络与可靠性**：保留离线开发要求，但生产需处理 MES/HIVE/文件服务器断网、重试、幂等、暂存与恢复。
 - **A4 — 实时与安全边界**：如果由厂商控制器执行闭环/插补、.NET 仅下命令和监控，则可承接；若 .NET 在普通 Windows 上自行计算硬实时闭环/插补，当前不能确认；安全级联锁须按风险评估由安全控制器/安全回路承担，普通 .NET 进程不能自动承诺。
 - **A5 — 生产安全**：操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界仍待补；Blazor loopback 验证不能直接用于生产。
 - **A6 — 业务域与驱动边界**：不造万能驱动；按业务能力/协议/厂商独立建模。
 - **A7 — 模拟与验证**：模拟驱动用于无硬件 CI；真实 SDK/硬件/客户系统必须在 Windows x64 上验收，不以 Mac 编译成功代替。
 
-请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、窗口关闭后 IHost/WebAPI 的生命周期、SDK 能否与 net10 设备程序同进程（若不能，是否接受旧 SDK 适配子进程）、Blazor 的访问边界与多 UI 并发、实时/安全的具体含义与指标，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；具体包与版本仍按 NuGet 闸门逐项确认。
+请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、**Blazor 是否跨机器访问及多个 UI 的并发权限**、实时/安全的具体含义与指标、各 SDK 的原生 DLL/P/Invoke 清单，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；原生 DLL、NuGet 包和版本仍按确认规则处理。
 
 ## 本次确认不包含
 

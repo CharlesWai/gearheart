@@ -4,7 +4,7 @@
 - 日期：2026-12-26
 - 版本来源：当日直接查询 nuget.org 的包版本索引；实际还原后以 `packages.lock.json` 为准
 
-> **D14 target review:** The matrix below and the direct-package baseline describe the first validation slice. Real device drivers must follow the vendor SDK's supported runtime; do not force `.NET 10` (or `netstandard2.0` for all adapters) on them. See [设备程序、旧版 SDK 与实时边界](device-runtime.md). No vendor SDK or extra package is approved by this note.
+> **D14 target update:** Per the owner's decision, the device program is a .NET 10 WPF/Avalonia process that starts an `IHost` and hosts WebAPI; vendor SDKs are accessed as **native x64 DLLs through P/Invoke**, not through old .NET Framework managed wrappers. The matrix and package list below still describe the first validation slice. Native SDK DLLs, headers, licenses, redistributables, and any new managed package still require confirmation. See [设备程序、旧版 SDK 与实时边界](device-runtime.md).
 
 ## 1. 确认规则
 
@@ -16,7 +16,7 @@
 
 ### 目标框架与兼容性核实（本轮新增）
 
-第一轮验证切片按以下约束：**`Business`、`Presentation` 与验证用 `Drivers.*` 为 `netstandard2.0`；UI 与测试项目保持 .NET 10**，其中 Avalonia/Blazor 为 `net10.0`、WPF 为 `net10.0-windows`、测试为 `net10.0`。**真实设备驱动/设备程序不适用这一固定结论；依 D14 按厂商 SDK 的实际支持决定。**
+第一轮验证切片按以下约束：**`Business`、`Presentation` 与验证用 `Drivers.*` 为 `netstandard2.0`；UI 与测试项目保持 .NET 10**，其中 Avalonia/Blazor 为 `net10.0`、WPF 为 `net10.0-windows`、测试为 `net10.0`。**真实设备程序按 D14 已确认方向：WPF/Avalonia 的 .NET 10 进程 + IHost + WebAPI，经原生 x64 P/Invoke 调用厂商 SDK；驱动封装目标随宿主/互操作需求，不强制 `netstandard2.0`。Windows x64 原生 DLL/头文件/许可证仍待清单确认。**
 
 已下载这些候选包并查看包内 `lib/` 资产与 `.nuspec`：
 
@@ -84,7 +84,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 - `global.json`：固定 `.NET 10` 的 SDK 版本与 `rollForward` 策略；当前机器还没有 SDK，确切版本在安装后写入，不凭记忆填写。
 - `Directory.Packages.props`：启用 Central Package Management，集中管理下表与后续获批包的版本。
-- `Directory.Build.props`：`Business`/`Presentation`/`Drivers.*` 为 `netstandard2.0`，UI/测试为 .NET 10 对应目标；启用 nullable、implicit usings、确定性构建；统一语言版本，默认把警告视为错误；使用 SDK 自带分析器，不添加 Analyzer 包。
+- `Directory.Build.props`：第一轮验证切片中 `Business`/`Presentation`/验证用 `Drivers.*` 为 `netstandard2.0`，UI/测试为 .NET 10 对应目标；真实设备程序按 D14 的 P/Invoke 方向，驱动封装目标由宿主/互操作需求决定。启用 nullable、implicit usings、确定性构建；统一语言版本，默认把警告视为错误；使用 SDK 自带分析器，不添加 Analyzer 包。
 - `packages.lock.json`：每个可还原项目提交锁文件；离线或复现构建使用 locked mode，防止静默解析到新版本。
 - 源码、文档、锁文件由 Git 跟踪；构建产物 `bin/`、`obj/`、`TestResults/` 不进 Git。
 - 版本升级必须先改本文件并获得确认，再统一更新包和锁文件。
