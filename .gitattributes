@@ -1,0 +1,17 @@
+# Keep source and docs normalized; Git handles platform line-ending conversion.
+* text=auto
+*.cs text eol=lf
+*.razor text eol=lf
+*.xaml text eol=lf
+*.axaml text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.targets text eol=lf
+*.slnx text eol=lf
+*.slnf text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.nupkg binary
+*.png binary

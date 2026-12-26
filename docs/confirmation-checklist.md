@@ -1,0 +1,121 @@
+# 确认清单
+
+> 这是开工前的**唯一确认入口**。当前仓库只有文档，没有 .NET 源码、项目文件或已安装的包。
+>
+> 如果同意下面的推荐结论，直接回复：**“按推荐方案确认”**。
+> 如果只改个别项，可回复例如：**“D7 选 A；D4 的名称改为 X；其余按推荐确认”**。
+> 在收到明确确认前，不开工、不还原包、不改 DSH profile。
+
+## 推荐方案一页摘要
+
+- 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
+- Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
+- ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
+- 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
+- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架。
+- 直接 NuGet 依赖只有下方 D5 表列出的几项；测试使用 Microsoft MSTest SDK；其余第三方包一律再确认。
+- **不新增 DSH 插件，不连接任何 MCP server**；使用 DSH 现有文件/终端/桌面工具、Git CLI、编译器/测试。
+- Git 使用本地 `main` 起始；本次文档作为独立提案提交；暂不配置远程仓库。
+
+## 逐项确认
+
+### D1 — 工作名与首轮范围
+
+推荐：以 `AppFoundation` 为工作名和项目/命名空间前缀；首轮范围是框架工程基线 + 一个验证用“工单”模块 + 一条“宿主系统信息”驱动，不提前做真实业务领域、登录、数据库、安装包或正式发布流水线。
+
+如你有正式名称或真实业务领域替代“验证工单”，请在回复中直接给出。
+
+### D2 — 目标框架、UI 宿主与 SDK
+
+推荐：
+
+- 目标框架为 **.NET 10 LTS**；获批后安装官方 .NET 10 SDK for osx-arm64，并用 `global.json` 固定实际版本。
+- Avalonia 目标 `net10.0`；WPF 目标 `net10.0-windows`（`UseWPF=true`）；Blazor 目标 `net10.0`，选择 **Blazor Web App + Interactive Server**，只监听 `localhost`。
+- macOS 日常构建/测试使用不包含 WPF 的解决方案筛选器；WPF 构建与运行在 Windows 上验收。
+- 共享 ViewModel，**不共享 XAML/Razor 视图**；不引入 Browser WASM、MAUI 或跨平台 XAML 兼容层。
+
+详见[框架蓝图第 4 节](framework-blueprint.md#4-三套-ui-的共享边界)。
+
+### D3 — 分层、MVVM 与 DI 规则
+
+推荐：
+
+1. 业务层定义自己需要的驱动端口；驱动项目引用业务层并实现端口；UI 只在组合根绑定具体驱动。运行调用方向仍是 ViewModel → Service → Driver。
+2. `Business` 不引用驱动；`Presentation` 不引用驱动或任何 UI 框架；驱动不引用 UI、ViewModel 或其他驱动。
+3. 使用 `CommunityToolkit.Mvvm` 的 `ObservableObject`/`[ObservableProperty]`/`[RelayCommand]`/`ObservableValidator` 等；不引入 ReactiveUI、Prism 等。
+4. 使用 Microsoft DI；每个模块在自己的项目中用显式 `IServiceCollection` 扩展方法（`AddWorkItems()`、`AddWorkItemJsonStore(...)` 等）注册；组合根只调用它们。不用服务定位器、静态 `ServiceProvider`、反射扫描或约定注册。
+5. 驱动和业务服务默认 Singleton；ViewModel 为 Scoped（桌面端每个窗口一个作用域，Blazor 每个 circuit 一个作用域）。
+
+详见[框架蓝图第 2–6 节](framework-blueprint.md#2-分层与调用方向)及 [AGENTS.md](../AGENTS.md)。
+
+### D4 — 首轮验证模块与驱动边界
+
+推荐：
+
+- **验证工单**：标题（去空白后 1–80 字符）、低/普通/高优先级、待处理/已完成状态、创建时间；只允许“待处理 → 已完成”。页面可加载、筛选、新建、标记完成、刷新并显示错误/忙碌状态。
+- 驱动一 `AppFoundation.Drivers.WorkItems.Json`：实现业务层端口，只做 JSON 文件读写、路径和 I/O 处理，用 BCL `System.Text.Json`；不写业务状态机和 UI。
+- 驱动二 `AppFoundation.Drivers.SystemInfo`：实现业务层端口，只通过 BCL 读取宿主环境；在 Blazor 中显示的是服务器宿主，界面会明确标注。
+- 不为首轮引入通用 Repository、UnitOfWork、MediatR、对象映射或通用 `Result<T>` 框架；也不为每个小函数造接口。
+
+详见[框架蓝图第 7 节](framework-blueprint.md#7-首轮参考模块验证工单)。
+
+### D5 — 直接 NuGet 依赖
+
+推荐批准以下**直接依赖与确切版本**（目前都尚未安装）：
+
+| 包 ID | 版本 | 用途 |
+|---|---:|---|
+| `CommunityToolkit.Mvvm` | 8.4.2 | 共享 ViewModel 的 MVVM 工具包 |
+| `Avalonia` | 12.2.2 | Avalonia 核心 |
+| `Avalonia.Desktop` | 12.2.2 | Avalonia 桌面宿主 |
+| `Avalonia.Themes.Fluent` | 12.2.2 | Avalonia Fluent 主题 |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | 10.0.16 | 模块注册扩展所需的 DI 抽象 |
+| `Microsoft.Extensions.DependencyInjection` | 10.0.16 | Avalonia/WPF 组合根使用的 Microsoft DI 容器 |
+| `MSTest.Sdk` | 4.5.3 | 测试项目的 SDK/组件 |
+
+不批准未列出的直接包：没有 AutoMapper、MediatR、FluentValidation、Serilog/NLog、Newtonsoft.Json、Moq、FluentAssertions、额外 Avalonia 控件/字体/诊断包、browser/UI 自动化包等。Blazor 的 DI 与 ASP.NET Core 共享框架自带，不再添加 NuGet 包；Microsoft.Extensions.* 的其他扩展包也不在基线内。
+
+详见[依赖与离线基线](dependencies.md)。
+
+### D6 — 传递依赖的处理
+
+推荐：批准 D5 中的包以及它们正常解析出的**完整传递依赖闭包**；首次还原后会把锁定文件与完整包清单留档，若出现异常或额外的直接依赖，先停下再确认。
+
+如果必须逐个审查传递依赖，请回复说明；我会先只解析包清单给你逐项确认，再继续写源码/还原。
+
+### D7 — 离线包交付方式
+
+推荐 **方案 B**：Git 只跟踪源码、集中版本与 `packages.lock.json`；另生成 `offline-packages` 归档（带 SHA-256 校验），包含还原所需 `.nupkg` 和许可文件，供断网时作为本地源。
+
+其他选项：A 把 `.nupkg` 提交进 Git（单仓库最方便但仓库含二进制）；C 只靠这台机器已有 NuGet 缓存（最省事但不能保证干净目录离线还原）。.NET SDK 需另行安装或携带；如连未装 SDK 的气隙机器也要从零开始，请说明。
+
+详见[依赖与离线基线第 5 节](dependencies.md#5-离线策略请选择)。
+
+### D8 — DSH 插件与 MCP
+
+推荐：**首轮不新增插件、不连接 MCP**。使用 DSH 现有文件/终端/后台任务、Git CLI、编译器/测试与桌面观察能力；`AGENTS.md` 已由 DSH 内置的 agent-instructions 机制实际加载。当前 Desktop 安装没有 C# LSP 或浏览器 MCP 包，所以不把它们写成现成能力；后续若确实需要，再按准确包名和离线影响单独确认。
+
+详见[DSH 工具与 MCP](dsh-tooling.md)。
+
+### D9 — Git 起始方式
+
+推荐：本地 `main` 分支起步，先把文档提案提交为一个独立提交；不添加远程、不推送、不加 Git LFS、不提交离线包。之后小步提交，使用 Conventional Commits 前缀；每个提交保持可构建（源码阶段开始后）。
+
+### D10 — WPF 的验收边界
+
+推荐接受：当前会话在 macOS 上，**不能完成 WPF 的真实运行验收**。首轮会创建并静态检查 WPF 项目，但只有 Windows 上的构建 + 实际运行 + 同样核心场景通过后，才把它标记为验收完成。若没有 Windows 环境，交付中会明确写“WPF 待 Windows 验证”，不会用 mac 上编译成功代替。
+
+如你能提供 Windows 主机/运行方式，请在回复中说明；无法提供也请明确。
+
+### D11 — 获批后的实施与验收
+
+推荐按[框架蓝图第 11 节](framework-blueprint.md#11-获批后的实施顺序)实施：SDK → 工程基线 → Business+测试 → Drivers+测试 → Presentation+测试 → Avalonia → Blazor → WPF/Windows 验证 → 离线与验收。
+
+验收以[框架蓝图第 9 节](framework-blueprint.md#9-测试与验收)的场景为准；每次只提交真实运行过的结果，无法验证的项明确列出。
+
+## 本次确认不包含
+
+- 任何未列出的 NuGet 包、DSH 插件或 MCP；
+- 安装真实设备驱动、数据库、登录授权或云服务；
+- 创建远程 Git 仓库、推送、发布应用或选择开源许可证；
+- 在未得到你确认前开始写源码。

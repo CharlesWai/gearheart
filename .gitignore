@@ -1,0 +1,28 @@
+# .NET build output
+bin/
+obj/
+TestResults/
+artifacts/
+
+# IDE / user state
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local environment and secrets
+.env
+.env.*
+*.pfx
+*.snk
+secrets/
+
+# Local offline package delivery (see docs/dependencies.md)
+offline-packages/
+
+# OS files
+.DS_Store
+Thumbs.db
