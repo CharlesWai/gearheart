@@ -10,7 +10,7 @@
 - CI 必须覆盖：macOS 上构建/测试 Avalonia、Blazor 与全部基础类库；Windows 上构建 WPF 并运行测试。后端基础类库在两边都应可构建。
 - 恢复 NuGet 包时使用 `packages.lock.json` 的 locked mode，SDK 使用仓库 `global.json` 固定的版本；不在 CI 里临时安装或升级包。
 - CI 可以联网从 nuget.org 还原已确认的包；本地离线开发使用[依赖与离线基线](dependencies.md)中选定的本地源。两条路径必须由同一份集中版本和锁文件保持一致。
-- CI 只使用 GitHub 官方维护的基础 Action（如 `actions/checkout`、`actions/setup-dotnet`），不引入第三方 Marketplace Action；`GITHUB_TOKEN` 默认只读。
+- CI 只使用 GitHub 官方维护的基础 Action（如 `actions/checkout`、`actions/setup-dotnet`），不引入第三方 Marketplace Action；Action 引用固定在经审查的不可变提交/精确版本上，不随浮动标签自动变化；`GITHUB_TOKEN` 默认只读。
 - **CD 的具体部署目标与步骤等真实业务介绍后再设计**：目前不知道要发布的是桌面安装包、Blazor 服务、内部工具还是其他形态，不能先虚构发布流程、服务器或密钥。
 - 只需提供 GitHub 仓库地址/名称与需要的分支；**不要把 GitHub 密码、PAT 或私钥发在对话或提交进仓库**。如需推送，使用本机已有的 GitHub 登录方式或你认可的安全凭证流程。
 

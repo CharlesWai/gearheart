@@ -3,7 +3,7 @@
 - 状态：**Proposed — 等待确认，不授权创建源码**
 - 工作名：`AppFoundation`（可改）
 - 日期：2026-12-26
-- 配套文档：[依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
+- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 目标与非目标
 
@@ -16,12 +16,13 @@
 5. 在 macOS 上可开发、构建、测试并运行 Avalonia 与 Blazor；WPF 在 Windows 上做真实运行验收。
 6. 获确认后先交付一个可以端到端验证的薄切片，而不是只搭空壳工程。
 7. 按照后续约束，业务层、表现层和各驱动等基础类库使用 **`netstandard2.0`**，UI 与测试项目使用 **.NET 10**；基础类库不得无意依赖 net10 才有的 API。
+8. 面向全球：三份基础原则文档以英文为权威版本；用户可见文案有可本地化的边界，数据与展示遵守 locale-neutral 的存取与格式约定，具体见 [Product Principles](PRODUCT.md) 与 [Design Principles](DESIGN.md)。
 
 ### 第一轮明确不做
 
 - 真实硬件、设备协议或生产业务领域实现；首轮只做验证用参考模块，真实业务将在架构确认后由你介绍，再单独做业务与模块设计。
 - 登录、权限、多租户、云端同步、数据库、ORM、消息队列。
-- 自动更新、安装包、发布流水线、多语言、主题系统、可插拔业务插件市场。
+- 自动更新、安装包、发布流水线、完整的多语言本地化流程、主题系统、可插拔业务插件市场；首轮验证界面可以只用一种语言，但必须遵守 [Design Principles](DESIGN.md) 的 global-ready 与可访问性边界。
 - 通用 Repository / Unit of Work / MediatR 风格管线 / AutoMapper / 通用 `Result<T>` 框架。
 - 用 JavaScript/TypeScript 编写业务规则，或依赖 CDN、在线字体、在线图标。
 - 在 macOS 上假装完成 WPF 的运行验证。
@@ -280,3 +281,4 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 3. 是否批准列出的直接 NuGet 包（包括测试 SDK）及其完整传递依赖；
 4. WPF 的真实运行验收是否由 Windows 环境承担，以及离线包采用哪种交付方式。
 5. 是否接受基础类库全部使用 `netstandard2.0`（包括两个驱动），并接受首轮用 BCL 序列化/时间 API 以避免额外包；以及[GitHub CI/CD 基线](ci-cd.md)的边界。
+6. 是否接受新增的 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与现有蓝图一起作为基础基线；对应确认项为 D13。

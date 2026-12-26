@@ -40,7 +40,7 @@
 - 文件作用域命名空间；异步方法以 `Async` 结尾并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。
 - 所有面向用户的错误来自 ViewModel 的 UI 中立状态；业务/驱动层不显示弹窗、不写 UI 文案以外的展示逻辑。不要静默吞异常。
 - 代码里不写“补丁式”魔法注册、隐式反射发现或运行时 IL 技巧。显式、可读、可下断点优先。
-- 文档/UI 文案以中文为主；C# 标识符英文。注释解释原因，不复述代码。
+- 面向全球的基础原则文档 [Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md) 以及公开文档以英文为权威版本；内部架构/决策/交接文档暂可用中文。C# 标识符、公开 API 名与资源键用英文，注释解释原因、可使用中文。用户可见文案放在可本地化边界后，不把语言写进业务逻辑或驱动；正式声称支持某 locale 前必须实际验证核心流程。
 - 不修改 `bin/`、`obj/` 或其他生成物；不把临时脚本留在生产项目中。
 - 不创建无必要的空抽象、通用基类、Helper/Common 项目或只转发调用的层。新增抽象必须服务于真实的可替换边界或测试。
 
@@ -127,7 +127,7 @@
 ### M7 — 保持文档同步更新
 
 - 每次改动即执行；每月做一次全量一致性巡检。
-- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具或验收标准时，在同一提交或同一变更中更新 README、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
+- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界或验收标准时，在同一提交或同一变更中更新 README、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
 - 用户确认状态变化（例如从 Proposed 到 Accepted）要如实记录；不要擅自把未确认的推荐项标成已确认。删除或重命名文件时同步修复全部 Markdown 相对链接与锚点。
 - 月检要对照 .csproj/集中包版本/CI workflow/锁文件与实际行为，找出过时或矛盾的说法，修正文档；无法验证的陈述写明未验证。
 - 完成标准：变更涉及的文档与代码在同一次审查中一致；链接/锚点可解析；没有人会按过时文档做出错误操作。文档未同步的变更不能视为完成。
@@ -150,5 +150,5 @@
 
 ## 文档与事实来源
 
-- 入口：[README](README.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
+- 入口：[README](README.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
 - 实现前以仓库当前内容和实际工具输出为准，不凭旧记忆断言版本、路径或已安装状态。无法核实时明确写出未核实。

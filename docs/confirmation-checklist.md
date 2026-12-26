@@ -10,6 +10,7 @@
 
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
 - 基础类库 `Business`、`Presentation` 与各 `Drivers.*` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。
+- 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -124,6 +125,16 @@
 CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazor 服务等）明确后再确认发布步骤、环境密钥、签名与回滚。真正操作前由你提供仓库地址/名称；不要把密码、PAT 或私钥发到对话或提交里。
 
 详见 [CI/CD 基线](ci-cd.md)。
+
+### D13 — Product, Design, and Security Principles
+
+推荐接受三份新增的英文基础原则文档，与现有框架蓝图一起作为同一基线：
+
+- [Product Principles](PRODUCT.md)：产品定位、服务对象、决策优先顺序、面向全球与离线等产品承诺；
+- [Design Principles](DESIGN.md)：分层与依赖方向、MVVM、错误与状态、无障碍、本地化/全球适用与原生体验；
+- [Security and Threat Model](SECURITY.md)：资产、信任边界、首批威胁与控制、安全评审触发条件与漏洞报告边界。
+
+三份文档的权威语言是英文，服务全球读者；现有内部架构/交接文档暂保持中文。第一轮验证仍只做本地验证与演示数据，不因这些原则而宣称生产可用。若你对其中原则有不同意见，请指出文件与小节。
 
 ## 本次确认不包含
 
