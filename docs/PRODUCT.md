@@ -3,7 +3,9 @@
 - Status: **Proposed** — awaiting confirmation together with the framework blueprint
 - As of: 2026-12-26
 - Audience: project owner, maintainers, contributors, and downstream teams
-- Related documents: [Framework blueprint](framework-blueprint.md) · [Design principles](DESIGN.md) · [Security and threat model](SECURITY.md) · [Confirmation checklist](confirmation-checklist.md)
+- Related documents: [Framework blueprint](framework-blueprint.md) · [Design principles](DESIGN.md) · [Security and threat model](SECURITY.md) · [Industrial integration assessment](industrial-integration.md) · [Confirmation checklist](confirmation-checklist.md)
+
+> **Scope review pending (D14).** The real business scope now includes PLC equipment, MES, customer file servers, HIVE, motion control, and vision. The industrial assessment records where the current validation-slice assumptions must change before production. In particular, P4's runtime-offline wording and P7's local-only security baseline require an owner decision; this document has not silently rewritten itself.
 
 ## Purpose
 

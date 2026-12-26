@@ -3,7 +3,7 @@
 - 状态：**Proposed — 等待确认，不授权创建源码**
 - 工作名：`AppFoundation`（可改）
 - 日期：2026-12-26
-- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
+- 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 目标与非目标
 
@@ -27,11 +27,11 @@
 - 用 JavaScript/TypeScript 编写业务规则，或依赖 CDN、在线字体、在线图标。
 - 在 macOS 上假装完成 WPF 的运行验证。
 
-### 后续真实业务的接入时机
+### 真实业务范围已补充（生产化待确认）
 
-你会在框架架构确认后介绍真实业务。因此本轮文档只冻结**框架边界**，不假装已经理解你的业务领域，也不提前为想象中的业务造抽象。
+已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。评估见[工业集成业务范围与架构适配评估](industrial-integration.md)：分层骨架可以承接，但第一轮验证切片的生产假设不足以直接承接现场业务；需要先确认 D14 的 A1–A7 与 Q1–Q7。
 
-真实业务到来后：先补充业务流程、术语、边界与验收，再决定新增/调整哪些业务模块和驱动；必要时回写本蓝图。首轮的“验证工单”只验证技术链路，可以在真实模块到来后替换或降级为测试夹具，不是必须保留的核心领域。任何由此新增的 NuGet 包、DSH 插件或 MCP 仍按同一确认规则处理。
+D14 未确认前，本文档的项目结构、目标框架、Blazor 仅 loopback、本地 JSON 验证与验收仍只作为**第一轮验证切片**的基线；不把生产网络、设备控制或客户系统接入偷偷加入这一轮。首轮的“验证工单”只验证技术链路，可以在真实模块到来后替换或降级为测试夹具。任何由此新增的 NuGet 包、DSH 插件或 MCP 仍按同一确认规则处理。
 
 ## 2. 分层与调用方向
 
@@ -282,3 +282,4 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 4. WPF 的真实运行验收是否由 Windows 环境承担，以及离线包采用哪种交付方式。
 5. 是否接受基础类库全部使用 `netstandard2.0`（包括两个驱动），并接受首轮用 BCL 序列化/时间 API 以避免额外包；以及[GitHub CI/CD 基线](ci-cd.md)的边界。
 6. 是否接受新增的 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与现有蓝图一起作为基础基线；对应确认项为 D13。
+7. 是否接受[工业集成适配评估](industrial-integration.md)中的 A1–A7 作为后续生产化增补方向，并回答 Q1–Q7；对应确认项为 D14。确认方向后仍需按真实业务用例与厂商 SDK 清单更新本蓝图，不直接开始写源码。

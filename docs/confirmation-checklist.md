@@ -9,12 +9,12 @@
 ## 推荐方案一页摘要
 
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
-- 基础类库 `Business`、`Presentation` 与各 `Drivers.*` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。
+- 基础类库 `Business`、`Presentation` 与各 `Drivers.*` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。**厂商 SDK 驱动可能需要目标框架例外，见 D14 / A2，待确认。**
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
-- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架；**真实业务等你后续介绍后再设计**。
+- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架。**已收到真实业务范围：PLC、MES、客户文件服务器、HIVE、运动控制与视觉；生产化增补见 D14，待确认后再进入真实业务实现。**
 - 直接 NuGet 依赖只有下方 D5 表列出的几项；测试使用 Microsoft MSTest SDK；其余第三方包一律再确认。
 - **不新增 DSH 插件，不连接任何 MCP server**；使用 DSH 现有文件/终端/桌面工具、Git CLI、编译器/测试。
 - Git 使用本地 `main` 起始；本次文档作为独立提案提交；暂不配置远程仓库。GitHub 账户/仓库由你稍后提供，届时按 D12 接入 GitHub Actions CI/CD。
@@ -135,6 +135,20 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 - [Security and Threat Model](SECURITY.md)：资产、信任边界、首批威胁与控制、安全评审触发条件与漏洞报告边界。
 
 三份文档的权威语言是英文，服务全球读者；现有内部架构/交接文档暂保持中文。第一轮验证仍只做本地验证与演示数据，不因这些原则而宣称生产可用。若你对其中原则有不同意见，请指出文件与小节。
+
+### D14 — 工业业务生产化架构增补
+
+已收到你的真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉。推荐接受[工业集成业务范围与架构适配评估](industrial-integration.md)中的 A1–A7 作为生产化增补方向：
+
+- **A1**：增加无界面的 Windows 站点运行宿主，独占设备、业务调度、重试和持久工作流状态；UI 通过受控客户端接口访问，不再让每个 UI 各自连设备；
+- **A2**：核心库继续保持 `netstandard2.0`；厂商 SDK 驱动按 SDK 的实际支持使用目标框架（如 `net10.0-windows`），并记录例外；
+- **A3**：离线开发硬要求不变，但生产运行允许受控网络连接；重写断网降级、排队与恢复规则；
+- **A4**：安全与硬实时运动控制留给认证控制器/驱动；.NET 只做监督命令与编排；同一设备只能有一个所有者；
+- **A5**：生产前补齐操作员身份/授权/审计、客户系统凭据、OT/IT 网络边界；Blazor 的 loopback 验证不作为生产部署；
+- **A6**：按业务域定义端口和模块，驱动按协议/厂商独立，不造万能驱动接口；
+- **A7**：加入模拟驱动、无硬件 CI 与 Windows 现场/联调验收。
+
+同时请回答评估中的 Q1–Q7（生产宿主与设备所有权、macOS 角色、运动控制的实时边界、PLC/运动/视觉协议与 SDK、HIVE 的真实身份/接口、MES/文件/HIVE 数据流与失败容忍度、现场权限与网络边界）。D14 只是方向确认，不授权添加任何厂商 SDK、NuGet 包、工具或直接开写源码；具体包与版本仍按 NuGet 闸门逐项确认。
 
 ## 本次确认不包含
 

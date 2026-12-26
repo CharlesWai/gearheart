@@ -3,7 +3,9 @@
 - Status: **Proposed** — a pre-implementation baseline, not a certification or a production security policy
 - As of: 2026-12-26
 - Scope: AppFoundation repository, its .NET libraries and three UI hosts, local validation data, and the planned GitHub CI/CD path
-- Related documents: [Product principles](PRODUCT.md) · [Design principles](DESIGN.md) · [Framework blueprint](framework-blueprint.md) · [Dependency and offline baseline](dependencies.md) · [CI/CD baseline](ci-cd.md)
+- Related documents: [Product principles](PRODUCT.md) · [Design principles](DESIGN.md) · [Framework blueprint](framework-blueprint.md) · [Industrial integration assessment](industrial-integration.md) · [Dependency and offline baseline](dependencies.md) · [CI/CD baseline](ci-cd.md)
+
+> **Scope review pending (D14).** The business scope now includes PLC equipment, MES, customer file servers, HIVE, motion control, and vision. The assumptions below describe the **local validation slice** only. A production site runtime, operator authorization, OT/IT boundaries, customer credentials, and write-command safety need an owner decision; see the [industrial integration assessment](industrial-integration.md). None of this document's controls should be read as approval to expose the validation host to a production network.
 
 ## Purpose and current reality
 

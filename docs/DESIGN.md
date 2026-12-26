@@ -3,7 +3,7 @@
 - Status: **Proposed** — awaiting confirmation together with the framework blueprint
 - As of: 2026-12-26
 - Audience: maintainers, contributors, reviewers, and UI implementers
-- Related documents: [Product principles](PRODUCT.md) · [Framework blueprint](framework-blueprint.md) · [Security and threat model](SECURITY.md)
+- Related documents: [Product principles](PRODUCT.md) · [Framework blueprint](framework-blueprint.md) · [Security and threat model](SECURITY.md) · [Industrial integration assessment](industrial-integration.md)
 
 ## Purpose
 
