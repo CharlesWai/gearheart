@@ -11,6 +11,7 @@
 ## 不可违反的约束
 
 1. **全 .NET**：生产代码和测试只用 .NET/C#。不加入 npm/TypeScript 业务工程、Python 服务或自定义 JavaScript 业务规则。Blazor 的框架自带脚本允许；不引入 CDN、在线字体/图标或运行时云依赖。
+   基础类库（Business、Presentation、`Drivers.*`）的目标框架是 `netstandard2.0`；UI 与测试项目是 .NET 10。不能为了写起来方便让基础类库引用只有 net10.0 才有的 API；如确需现代 API、额外兼容包或多目标，先征得确认。
 2. **UI 边界**：View 只做显示与交互；ViewModel 调用业务服务；业务服务通过业务层定义的驱动端口调用驱动。View/Code-behind 不得直接调用业务服务或驱动。ViewModel 不得直接访问驱动、文件系统或平台 API。
 3. **共享边界**：`AppFoundation.Presentation` 中的 ViewModel 不得引用 Avalonia、WPF、Blazor、`Microsoft.AspNetCore.*`、`System.Windows.*`、`IJSRuntime`、Dispatcher/Window 等 UI 类型。三套 UI 共享 ViewModel，不共享视图，不复制业务规则。
 4. **驱动独立性**：一个驱动项目只处理一类外部技术/资源；驱动不包含业务规则或 UI 知识，不引用另一个驱动。驱动接口由业务用例所需定义，不为每个小函数或每个类造接口。
@@ -33,7 +34,8 @@
 
 ## 工程约定
 
-- 目标 `.NET 10`（除非确认变更）：Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`；macOS 构建过滤器不包含 WPF。
+- 目标框架按最新约束：`Business`、`Presentation`、`Drivers.*` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。
+- `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法以 `Async` 结尾并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。
 - 所有面向用户的错误来自 ViewModel 的 UI 中立状态；业务/驱动层不显示弹窗、不写 UI 文案以外的展示逻辑。不要静默吞异常。
@@ -53,6 +55,7 @@
 ## Git 与工作流
 
 - 当前是本地 `main` 仓库，未配置 remote。不要擅自添加 remote、推送、改写历史、force-push、提交密钥或本机缓存。
+- 你提供 GitHub 账户/仓库后，remote 与 GitHub Actions 按[CI/CD 基线](docs/ci-cd.md)配置。首轮 CI 包含 macOS 与 Windows 构建/测试；CD 等真实业务和部署目标明确后再设计。不要添加上下文未确认的部署目标或第三方 Actions。
 - 使用小而完整的提交；文档用 `docs:`，功能用 `feat:`，测试用 `test:`，修复用 `fix:`，重构/工程维护用 `refactor:`/`chore:`。提交信息可使用英文。
 - 开始任务前检查 `git status`，保留用户已有的改动；不要覆盖或回滚与当前任务无关的修改。
 - 完成后检查 diff，运行受影响的构建和测试；输出中注明实际运行的命令、结果和未验证项。
@@ -67,5 +70,5 @@
 
 ## 文档与事实来源
 
-- 入口：[README](README.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；确认：[确认清单](docs/confirmation-checklist.md)。
+- 入口：[README](README.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
 - 实现前以仓库当前内容和实际工具输出为准，不凭旧记忆断言版本、路径或已安装状态。无法核实时明确写出未核实。

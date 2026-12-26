@@ -13,6 +13,10 @@
 
 驱动层按外部职责拆成独立项目，业务层通过自己定义的端口调用驱动。所有模块显式地用扩展方法注册到 Microsoft DI 容器，不引入额外 MVVM 框架或 IoC 容器。
 
+按照后续补充的约束：**Business、Presentation 和各 Driver 等基础类库使用 `netstandard2.0`**；Avalonia、WPF、Blazor 及测试项目使用 **.NET 10**。首轮只做框架验证切片；真实业务将在架构确认后由你介绍，再单独做模块设计。
+
+GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后使用 GitHub Actions；在真实业务与部署目标明确前，不虚构发布步骤。详见 [CI/CD 基线](docs/ci-cd.md)。
+
 ## 先读什么
 
 | 文档 | 内容 |
@@ -21,15 +25,18 @@
 | [框架蓝图](docs/framework-blueprint.md) | 分层、依赖方向、MVVM、DI、驱动边界、验证模块、验收与实施顺序 |
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
+| [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |
 | [AGENTS.md](AGENTS.md) | 给后续编码 Agent 的仓库级硬性规则 |
 
 ## 当前已核实
 
 - 工作目录为空目录起步；已初始化本地 Git 仓库，默认分支 `main`，未配置远程仓库。
+- GitHub 账户与远程仓库尚未提供；因此还没有添加 remote、推送或 GitHub Actions workflow。
 - macOS 26.5.1、arm64；Git 2.39.5 可用。
 - **本机尚未找到 .NET SDK**：`dotnet` 不在 PATH，常见安装位置也没有。安装官方 .NET 10 SDK 是获批后的第一步。
 - DSH 当前运行版本为 `0.3.0-rc.5`，Desktop profile 为 `desktop`。
 - 当前会话没有连接任何 MCP server，也没有可用的 C# LSP 工具；内置的文件、搜索、终端、测试与桌面观察工具足够推进第一阶段。
+- 已核对所选依赖包内可用的目标资产：`CommunityToolkit.Mvvm` 8.4.2 与 `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.16 都提供 `netstandard2.0`；启用基础类库的 `netstandard2.0` 目标会带来额外的 Microsoft 兼容性传递包，已记录在依赖文档中。
 
 ## 确认闸门
 
@@ -39,7 +46,7 @@
 2. 还原或添加 NuGet 包；
 3. 安装或切换 .NET SDK；
 4. 修改 DSH profile、启用插件或接入 MCP；
-5. 为仓库添加远程地址或推送。
+5. 为仓库添加远程地址、推送或创建 GitHub Actions workflow（GitHub 账户/仓库由你稍后提供）。
 
 确认后，实施顺序与每步验收见[框架蓝图](docs/framework-blueprint.md#11-获批后的实施顺序)。
 

@@ -12,6 +12,24 @@
 4. 所有直接依赖使用下表的确切稳定版本。还原后提交每个项目的 `packages.lock.json`；以后升级、降级或新增包都必须再次确认。
 5. 不使用“为了方便”而顺手加进来的包：没有 AutoMapper、MediatR、FluentValidation、Serilog/NLog、Newtonsoft.Json、Moq、FluentAssertions、数据库/ORM、遥测或遥测 UI 包。
 
+### 目标框架与兼容性核实（本轮新增）
+
+按照你的补充约束：**`Business`、`Presentation` 与每个 `Drivers.*` 改为 `netstandard2.0`；UI 与测试项目保持 .NET 10**，其中 Avalonia/Blazor 为 `net10.0`、WPF 为 `net10.0-windows`、测试为 `net10.0`。
+
+已下载这些候选包并查看包内 `lib/` 资产与 `.nuspec`：
+
+- `CommunityToolkit.Mvvm` 8.4.2 提供 `netstandard2.0`、`netstandard2.1`、`net8.0` 等资产。其 `netstandard2.0` 依赖组会带入 `Microsoft.Bcl.AsyncInterfaces`（最低 10.0.1）、`System.ComponentModel.Annotations` 5.0.0、`System.Memory` 4.6.3、`System.Runtime.CompilerServices.Unsafe` 6.1.2；这些兼容包自身还可能有传递依赖。
+- `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.16 提供 `netstandard2.0` 资产；它的 `netstandard2.0` 依赖组要求 `Microsoft.Bcl.AsyncInterfaces` 10.0.16 与 `System.Threading.Tasks.Extensions` 4.6.3。
+- `Microsoft.Extensions.DependencyInjection` 10.0.16 同样提供 `netstandard2.0` 等资产，但首轮只在 .NET 10 的 Avalonia/WPF 组合根引用它的实现资产。
+
+这意味着选择 `netstandard2.0` 不会增加下面的**直接包**，但会增加上述 Microsoft 兼容性**传递包**与还原体积；它们属于本次请你在 D6 中确认的闭包。首次实际还原后仍以 `packages.lock.json` 的完整结果为准。
+
+netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮对应做法是：
+
+- 创建时间用 BCL `DateTimeOffset.UtcNow`；
+- JSON 驱动用 netstandard2.0 可用的 BCL `DataContractJsonSerializer`（已核对该类型存在于 netstandard2.0 参考程序集）；
+- 不为了“写法现代”自行添加 System.Text.Json、PolySharp 或时间抽象包，也不无确认地给基础类库多目标或切到 net10.0。若你更希望用 `System.Text.Json`，请明确说明，需要新增包或调整该驱动的目标框架。
+
 ## 2. 请求确认的直接依赖
 
 ### 需求指定
@@ -34,7 +52,7 @@
 
 说明：
 
-- 选择 10.0.x 是与目标 `.NET 10 LTS` 对齐；nuget.org 当前还有 11.0.1，但首轮不跨主版本采用。
+- 选择 10.0.x 是与 UI/测试的 `.NET 10 LTS` 对齐；抽象包仍提供 `netstandard2.0` 资产供基础类库消费。nuget.org 当前还有 11.0.1，但首轮不跨主版本采用。
 - 使用 Microsoft 自带 DI，不再引入 Autofac、DryIoc、SimpleInjector 等容器。
 - Blazor Web App 的 `Microsoft.NET.Sdk.Web` 自带 DI 实现与 `IServiceCollection`，不额外添加这两个包；它编译引用的是共享框架中的同一组 Microsoft 抽象。
 - 不添加 `Microsoft.Extensions.Hosting`、`Configuration`、`Options`、`Logging` 等额外扩展包。首轮需要的数据目录由组合根作为扩展方法参数传入；日志先用框架/BCL 自带调试能力与异常链，不为了“基础框架完整”先包一层日志库。
@@ -64,7 +82,7 @@
 
 - `global.json`：固定 `.NET 10` 的 SDK 版本与 `rollForward` 策略；当前机器还没有 SDK，确切版本在安装后写入，不凭记忆填写。
 - `Directory.Packages.props`：启用 Central Package Management，集中管理下表与后续获批包的版本。
-- `Directory.Build.props`：启用 nullable、implicit usings、确定性构建；默认把警告视为错误；使用 SDK 自带分析器，不添加 Analyzer 包。
+- `Directory.Build.props`：`Business`/`Presentation`/`Drivers.*` 为 `netstandard2.0`，UI/测试为 .NET 10 对应目标；启用 nullable、implicit usings、确定性构建；统一语言版本，默认把警告视为错误；使用 SDK 自带分析器，不添加 Analyzer 包。
 - `packages.lock.json`：每个可还原项目提交锁文件；离线或复现构建使用 locked mode，防止静默解析到新版本。
 - 源码、文档、锁文件由 Git 跟踪；构建产物 `bin/`、`obj/`、`TestResults/` 不进 Git。
 - 版本升级必须先改本文件并获得确认，再统一更新包和锁文件。
@@ -108,5 +126,6 @@ Git 跟踪源码、文档、集中版本和 `packages.lock.json`；首次在线�
 - 第三方校验/映射/管线/日志/序列化/数据库库：FluentValidation、AutoMapper、MediatR、Serilog、NLog、Newtonsoft.Json、Dapper、Entity Framework Core、SQLite 驱动等。
 - 额外 Avalonia 控件、主题、字体、诊断面板、无头测试包。
 - 浏览器自动化测试包、UI 截图对比包、代码覆盖率包或 BenchmarkDotNet 等。
+- 为了让 netstandard2.0 类库使用现代 API 而额外加入的 PolySharp、System.Text.Json、TimeProvider 兼容包等。
 
 如果后续需要其中任一项，会先说明用途、替代方案、版本、传递依赖和离线影响，得到你的明确同意后再引入。

@@ -9,19 +9,20 @@
 ## 推荐方案一页摘要
 
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
+- 基础类库 `Business`、`Presentation` 与各 `Drivers.*` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
-- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架。
+- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架；**真实业务等你后续介绍后再设计**。
 - 直接 NuGet 依赖只有下方 D5 表列出的几项；测试使用 Microsoft MSTest SDK；其余第三方包一律再确认。
 - **不新增 DSH 插件，不连接任何 MCP server**；使用 DSH 现有文件/终端/桌面工具、Git CLI、编译器/测试。
-- Git 使用本地 `main` 起始；本次文档作为独立提案提交；暂不配置远程仓库。
+- Git 使用本地 `main` 起始；本次文档作为独立提案提交；暂不配置远程仓库。GitHub 账户/仓库由你稍后提供，届时按 D12 接入 GitHub Actions CI/CD。
 
 ## 逐项确认
 
 ### D1 — 工作名与首轮范围
 
-推荐：以 `AppFoundation` 为工作名和项目/命名空间前缀；首轮范围是框架工程基线 + 一个验证用“工单”模块 + 一条“宿主系统信息”驱动，不提前做真实业务领域、登录、数据库、安装包或正式发布流水线。
+推荐：以 `AppFoundation` 为工作名和项目/命名空间前缀；首轮范围是框架工程基线 + 一个验证用“工单”模块 + 一条“宿主系统信息”驱动，不提前做真实业务领域、登录、数据库、安装包或正式发布流水线。**真实业务等你后续介绍后再单独设计；验证工单不是最终业务模型。**
 
 如你有正式名称或真实业务领域替代“验证工单”，请在回复中直接给出。
 
@@ -29,8 +30,9 @@
 
 推荐：
 
-- 目标框架为 **.NET 10 LTS**；获批后安装官方 .NET 10 SDK for osx-arm64，并用 `global.json` 固定实际版本。
-- Avalonia 目标 `net10.0`；WPF 目标 `net10.0-windows`（`UseWPF=true`）；Blazor 目标 `net10.0`，选择 **Blazor Web App + Interactive Server**，只监听 `localhost`。
+- 基础类库 `Business`、`Presentation`、`Drivers.*` 使用 **`netstandard2.0`**；Avalonia 目标 `net10.0`；WPF 目标 `net10.0-windows`（`UseWPF=true`）；Blazor 目标 `net10.0`，选择 **Blazor Web App + Interactive Server**，只监听 `localhost`；测试项目目标 `net10.0`。
+- 基础类库只用 `netstandard2.0` 可用的 API；首轮用 `DateTimeOffset.UtcNow` 取得创建时间，用 BCL `DataContractJsonSerializer` 读写 JSON，不为此新增包或给类库改多目标。
+- 安装官方 **.NET 10 SDK** for osx-arm64（构建 UI/测试和 netstandard2.0 类库都用它），并用 `global.json` 固定实际版本。
 - macOS 日常构建/测试使用不包含 WPF 的解决方案筛选器；WPF 构建与运行在 Windows 上验收。
 - 共享 ViewModel，**不共享 XAML/Razor 视图**；不引入 Browser WASM、MAUI 或跨平台 XAML 兼容层。
 
@@ -53,7 +55,7 @@
 推荐：
 
 - **验证工单**：标题（去空白后 1–80 字符）、低/普通/高优先级、待处理/已完成状态、创建时间；只允许“待处理 → 已完成”。页面可加载、筛选、新建、标记完成、刷新并显示错误/忙碌状态。
-- 驱动一 `AppFoundation.Drivers.WorkItems.Json`：实现业务层端口，只做 JSON 文件读写、路径和 I/O 处理，用 BCL `System.Text.Json`；不写业务状态机和 UI。
+- 驱动一 `AppFoundation.Drivers.WorkItems.Json`：实现业务层端口，只做 JSON 文件读写、路径和 I/O 处理；为保持 `netstandard2.0` 且不加序列化 NuGet 包，使用 BCL `DataContractJsonSerializer`；不写业务状态机和 UI。
 - 驱动二 `AppFoundation.Drivers.SystemInfo`：实现业务层端口，只通过 BCL 读取宿主环境；在 Blazor 中显示的是服务器宿主，界面会明确标注。
 - 不为首轮引入通用 Repository、UnitOfWork、MediatR、对象映射或通用 `Result<T>` 框架；也不为每个小函数造接口。
 
@@ -81,6 +83,8 @@
 
 推荐：批准 D5 中的包以及它们正常解析出的**完整传递依赖闭包**；首次还原后会把锁定文件与完整包清单留档，若出现异常或额外的直接依赖，先停下再确认。
 
+选择 `netstandard2.0` 会额外带入一些 Microsoft 兼容性传递包（已核实包括 `Microsoft.Bcl.AsyncInterfaces`、`System.ComponentModel.Annotations`、`System.Memory`、`System.Runtime.CompilerServices.Unsafe`、`System.Threading.Tasks.Extensions` 等，最终以锁文件为准）。D5 的**直接包清单不变**；这些兼容包一并请你在 D6 中确认。
+
 如果必须逐个审查传递依赖，请回复说明；我会先只解析包清单给你逐项确认，再继续写源码/还原。
 
 ### D7 — 离线包交付方式
@@ -99,23 +103,32 @@
 
 ### D9 — Git 起始方式
 
-推荐：本地 `main` 分支起步，先把文档提案提交为一个独立提交；不添加远程、不推送、不加 Git LFS、不提交离线包。之后小步提交，使用 Conventional Commits 前缀；每个提交保持可构建（源码阶段开始后）。
+推荐：本地 `main` 分支起步，先把文档提案提交为一个独立提交；**在 GitHub 账户/仓库提供前**不添加远程、不推送、不加 Git LFS、不提交离线包。之后小步提交，使用 Conventional Commits 前缀；每个提交保持可构建（源码阶段开始后）。提供 GitHub 仓库后，remote 与 CI/CD 按 D12 落地。
 
 ### D10 — WPF 的验收边界
 
-推荐接受：当前会话在 macOS 上，**不能完成 WPF 的真实运行验收**。首轮会创建并静态检查 WPF 项目，但只有 Windows 上的构建 + 实际运行 + 同样核心场景通过后，才把它标记为验收完成。若没有 Windows 环境，交付中会明确写“WPF 待 Windows 验证”，不会用 mac 上编译成功代替。
+推荐接受：当前会话在 macOS 上，**不能完成 WPF 的真实运行验收**。首轮会创建并静态检查 WPF 项目；Windows 上的构建、自动化测试可以与 GitHub Windows runner 配合，但只有 Windows 上实际运行并完成同样核心场景后，才把它标记为验收完成。若没有 Windows 交互环境，交付中会明确写“WPF 待 Windows 运行验证”，不会用 mac 上编译成功或 CI 构建成功代替。
 
 如你能提供 Windows 主机/运行方式，请在回复中说明；无法提供也请明确。
 
 ### D11 — 获批后的实施与验收
 
-推荐按[框架蓝图第 11 节](framework-blueprint.md#11-获批后的实施顺序)实施：SDK → 工程基线 → Business+测试 → Drivers+测试 → Presentation+测试 → Avalonia → Blazor → WPF/Windows 验证 → 离线与验收。
+推荐按[框架蓝图第 11 节](framework-blueprint.md#11-获批后的实施顺序)实施：SDK → 工程基线 → Business+测试 → Drivers+测试 → Presentation+测试 → Avalonia → Blazor → WPF/Windows 验证 → GitHub CI → 离线与验收。
 
 验收以[框架蓝图第 9 节](framework-blueprint.md#9-测试与验收)的场景为准；每次只提交真实运行过的结果，无法验证的项明确列出。
+
+### D12 — GitHub CI/CD（账户稍后提供）
+
+推荐接受：收到 GitHub 账户/仓库后添加 remote，并使用 GitHub Actions。首轮 CI 在 `push`/`pull_request` 上运行 macOS 与 Windows 两个 job：按 `global.json` 安装 .NET SDK、按锁定文件还原、构建并测试（Windows job 包含 WPF 的构建与自动化测试，macOS 使用不含 WPF 的筛选器）。CI 可以使用 nuget.org 还原已锁定的包；本地离线开发仍使用 D7 选择的本地源。只使用 GitHub 官方维护的基础 Action。
+
+CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazor 服务等）明确后再确认发布步骤、环境密钥、签名与回滚。真正操作前由你提供仓库地址/名称；不要把密码、PAT 或私钥发到对话或提交里。
+
+详见 [CI/CD 基线](ci-cd.md)。
 
 ## 本次确认不包含
 
 - 任何未列出的 NuGet 包、DSH 插件或 MCP；
 - 安装真实设备驱动、数据库、登录授权或云服务；
-- 创建远程 Git 仓库、推送、发布应用或选择开源许可证；
+- 在未收到 GitHub 账户/仓库前的远程配置、推送、Actions workflow，或任何未确认部署目标的发布；
+- 首轮真实业务实现、部署实施或开源许可证选择；
 - 在未得到你确认前开始写源码。

@@ -15,15 +15,22 @@
 4. 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI/IoC；每个模块用显式扩展方法注册，便于离线阅读、断点和替换。
 5. 在 macOS 上可开发、构建、测试并运行 Avalonia 与 Blazor；WPF 在 Windows 上做真实运行验收。
 6. 获确认后先交付一个可以端到端验证的薄切片，而不是只搭空壳工程。
+7. 按照后续约束，业务层、表现层和各驱动等基础类库使用 **`netstandard2.0`**，UI 与测试项目使用 **.NET 10**；基础类库不得无意依赖 net10 才有的 API。
 
 ### 第一轮明确不做
 
-- 真实硬件、设备协议或生产业务领域；没有提供真实领域前，只做验证用参考模块。
+- 真实硬件、设备协议或生产业务领域实现；首轮只做验证用参考模块，真实业务将在架构确认后由你介绍，再单独做业务与模块设计。
 - 登录、权限、多租户、云端同步、数据库、ORM、消息队列。
 - 自动更新、安装包、发布流水线、多语言、主题系统、可插拔业务插件市场。
 - 通用 Repository / Unit of Work / MediatR 风格管线 / AutoMapper / 通用 `Result<T>` 框架。
 - 用 JavaScript/TypeScript 编写业务规则，或依赖 CDN、在线字体、在线图标。
 - 在 macOS 上假装完成 WPF 的运行验证。
+
+### 后续真实业务的接入时机
+
+你会在框架架构确认后介绍真实业务。因此本轮文档只冻结**框架边界**，不假装已经理解你的业务领域，也不提前为想象中的业务造抽象。
+
+真实业务到来后：先补充业务流程、术语、边界与验收，再决定新增/调整哪些业务模块和驱动；必要时回写本蓝图。首轮的“验证工单”只验证技术链路，可以在真实模块到来后替换或降级为测试夹具，不是必须保留的核心领域。任何由此新增的 NuGet 包、DSH 插件或 MCP 仍按同一确认规则处理。
 
 ## 2. 分层与调用方向
 
@@ -95,6 +102,19 @@ tests/
 
 三套 UI **共享 ViewModel，不共享 XAML/Razor 视图**。Avalonia 用 `.axaml`，WPF 用 `.xaml`，Blazor 用 `.razor`，各自保持原生写法。
 
+### 目标框架矩阵（按最新约束）
+
+| 范围 | 目标框架 | 约束 |
+|---|---|---|
+| `Business`、`Presentation`、每个 `Drivers.*` | **`netstandard2.0`** | 基础类库；不以 UI 或测试的 TFM 为准，只使用该标准可用的 BCL API |
+| `UI.Avalonia`、`UI.Blazor` | `net10.0` | 可以使用 .NET 10 SDK/API 与各自 UI 技术 |
+| `UI.Wpf` | `net10.0-windows` | 同左，且只能在 Windows 上运行验收 |
+| `tests/*` | `net10.0` | 测试项目直接跑在 .NET 10 上，引用 netstandard2.0 的类库 |
+
+`netstandard2.0` 是供 .NET 10 宿主消费的 API 契约，不是新的运行时。已核对：`CommunityToolkit.Mvvm` 8.4.2 与 `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.16 均提供 `netstandard2.0` 资产。代价是 netstandard2.0 资产会引入额外的 Microsoft 兼容性传递包，详见[依赖与离线基线](dependencies.md)。
+
+基础类库不使用的 net10-only API 包括 `TimeProvider` 与 `System.Text.Json`；不通过添加额外包、PolySharp 或切到多目标来绕过这一限制，除非先得到确认。
+
 | 宿主 | 目标框架与入口 | 首轮选择与边界 |
 |---|---|---|
 | Avalonia | `net10.0`，`Avalonia` 12.2.2 桌面应用 | macOS 上实际运行与观察；视图使用编译绑定（能用的地方） |
@@ -163,21 +183,21 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 - 模型：工单标识、标题、优先级（低/普通/高）、状态（待处理/已完成）、创建时间。
 - 规则：去除首尾空白后标题必填且不超过 80 个字符；新建工单默认为待处理；只允许“待处理 → 已完成”，重复完成不改变数据；已完成工单不可再修改（首轮没有编辑功能）。
 - 用例服务：加载列表、创建、标记完成、读取宿主环境信息。
-- 创建时间通过 BCL 的 `TimeProvider` 注入；不为此另建一个驱动项目。
+- 创建时间由业务层使用 netstandard2.0 可用的 BCL `DateTimeOffset.UtcNow` 生成并保存为 UTC；首轮不为此增加时钟驱动或依赖 net10-only 的 `TimeProvider`。测试只对时间范围做稳定断言，不依赖精确时刻。
 - 预期业务失败使用业务层自己的小异常类型，不作为程序崩溃；意外异常由 ViewModel 命令边界统一转成错误提示并复位 `IsBusy`。
 
 ### 驱动负责
 
 1. **`AppFoundation.Drivers.WorkItems.Json`**
    - 已由业务层定义的 `IWorkItemStore` 端口提供 JSON 文件读写实现。
-   - 使用 BCL `System.Text.Json`，不引入 Newtonsoft.Json 或数据库包。
+   - netstandard2.0 不包含 `System.Text.Json`；为不额外引入 NuGet 包，首轮 JSON 读写使用该标准内可用的 BCL `DataContractJsonSerializer`。不引入 Newtonsoft.Json 或数据库包。如果你希望改用 `System.Text.Json`，需要另行确认 Microsoft 的序列化包或允许该驱动多目标/改用 net10.0。
    - 数据目录由组合根通过扩展方法传入，默认放在当前用户的应用数据目录；Blazor 放在服务器本机的应用数据目录并在 UI 标明。
    - 自己处理路径、序列化、临时文件写入后替换、I/O 异常；不决定标题是否合法、状态能否改变。
    - 首轮假设同一时间只有一个进程写同一数据文件，不实现跨进程锁或数据库级并发语义。
    - 文件损坏时报告可读错误，不偷偷覆盖原文件。
 
 2. **`AppFoundation.Drivers.SystemInfo`**
-   - 实现 `ISystemInfoDriver`，通过 BCL 的 `RuntimeInformation`、`Environment` 等读取机器名、操作系统描述、进程架构与运行时描述；首轮不写平台专用 P/Invoke。
+   - 实现 `ISystemInfoDriver`，通过 netstandard2.0 可用的 BCL 读取机器名、操作系统描述、进程架构与运行时版本；首轮不写平台专用 P/Invoke。
    - 只负责读取；如何展示、何时刷新、是否与业务错误合并由业务服务和 ViewModel 决定。
    - 在 Blazor 中读取的是服务器宿主，不是浏览器所在设备；UI 文案明确标注“宿主环境”。
 
@@ -215,7 +235,7 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 
 ### 首轮验收场景
 
-1. 通过批准的扩展方法完成组合，不使用服务定位器，不在组合根之外散落注册。
+1. 基础类库实际按 `netstandard2.0` 构建，三个 UI 与测试按各自的 .NET 10 目标构建；通过批准的扩展方法完成组合，不使用服务定位器，不在组合根之外散落注册。
 2. 空列表启动；空标题得到校验提示；有效新建后出现在列表中。
 3. 建两条不同优先级的工单；筛选“待处理/已完成/全部”结果正确。
 4. 标记完成；状态只迁移一次；重启应用后数据仍在。
@@ -228,6 +248,7 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 ## 10. Git 与变更方式
 
 - 当前仓库已初始化为本地 Git 仓库，`main` 分支；尚未设置 remote。
+- GitHub 账户/仓库由你稍后提供；收到后添加 remote 并使用 GitHub Actions。CI 覆盖 macOS 与 Windows 的构建/测试，CD 等真实业务与部署目标明确后再设计，详见[CI/CD 基线](ci-cd.md)。当前没有创建 workflow、没有推送。
 - 文档先以独立提案提交。获批后才开始源码提交。
 - 提交应小而完整，采用 Conventional Commits 风格（如 `docs:`、`feat:`、`test:`、`fix:`）。使用短生命周期功能分支或直接在小步提交中推进；具体 remote 托管方式以后由你提供。
 - 不提交 `bin/`、`obj/`、本机缓存、密钥或私人配置；不擅自 force-push 或改历史。
@@ -245,15 +266,17 @@ Blazor 的 Web SDK 自带 DI 实现；Avalonia/WPF 使用 Microsoft.Extensions.D
 6. **Avalonia**：组合根、原生视图、macOS 实际启动观察。
 7. **Blazor**：Interactive Server、组件订阅 ViewModel、浏览器观察；只监听 localhost。
 8. **WPF**：Windows 目标项目、原生视图与组合根；在 Windows 运行验证，或在交付说明中保留未验证项。
-9. **离线验收与收尾**：准备离线包、断网验证、更新文档状态与依赖清单、完成 Git 提交。
+9. **GitHub CI**：拿到账户/仓库后添加 remote，按[CI/CD 基线](ci-cd.md)创建并实际验证 macOS 与 Windows CI job；CD 暂缓到部署目标明确。
+10. **离线验收与收尾**：准备离线包、断网验证、更新文档状态与依赖清单、完成 Git 提交。
 
 每一步都应当可以单独构建和审查；不在确认前跳到后续步骤。
 
 ## 12. 待确认
 
-具体推荐结论和回复方式见[确认清单](confirmation-checklist.md)。其中最容易影响后续代码走向的四点是：
+具体推荐结论和回复方式见[确认清单](confirmation-checklist.md)。其中最容易影响后续代码走向的五点是：
 
 1. 是否接受“业务层定义端口、驱动项目实现端口、UI 组合根绑定”的依赖方向；
 2. 是否采用 Blazor Web App `Interactive Server`，以及共享同一套 ViewModel 而不是复制逻辑；
 3. 是否批准列出的直接 NuGet 包（包括测试 SDK）及其完整传递依赖；
 4. WPF 的真实运行验收是否由 Windows 环境承担，以及离线包采用哪种交付方式。
+5. 是否接受基础类库全部使用 `netstandard2.0`（包括两个驱动），并接受首轮用 BCL 序列化/时间 API 以避免额外包；以及[GitHub CI/CD 基线](ci-cd.md)的边界。
