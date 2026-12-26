@@ -35,6 +35,7 @@
 ## 工程约定
 
 - 第一轮验证切片的目标框架：`Business`、`Presentation` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。**真实设备驱动/设备程序的目标框架受 D14 修订约束：按厂商 SDK 的实际支持决定（可能是 `net48` x64 等），不得用 .NET 10 作为前提，详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。**
+- 设备程序形态（D14 待最终确认）：每设备一个由 `IHost` + Microsoft DI 托管的 ASP.NET Core WebAPI 程序；控制器/最小 API 只调用业务服务，不直接访问驱动；Blazor/WPF/Avalonia 通过 WebAPI 做客户端，不各自打开设备连接。API 契约、认证与并发/命令仲裁仍需确认，详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
 - `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法通常以 `Async` 结尾（单元测试使用下文规定的 `AsyncTest`）并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。
