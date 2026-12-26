@@ -38,7 +38,8 @@
 - `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法以 `Async` 结尾并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。
-- **单元测试方法命名**：严格使用小驼峰 CamelCase（camelCase）——首词全小写，后续单词首字母大写，不用下划线分词，不以 `Test` 前缀或编号代替语义；异步测试方法在表达目的的基础上保留 `Async` 后缀。方法名必须直接说明测试的场景与预期结果，例如 `rejectsBlankTitleWithoutChangingStoredItems()`、`marksAnItemCompletedOnlyOnce()`；禁止 `Test1`、`Test_Create_EmptyTitle`、单写 `Create()` 这类无法看出目的的命名。
+- **单元测试方法命名**：严格使用 PascalCase——每个单词首字母大写，不用下划线分词，不以 `Test` 前缀或编号代替语义；异步测试方法在表达目的的基础上保留 `Async` 后缀。方法名必须直接说明测试的场景与预期结果，例如 `RejectsBlankTitleWithoutChangingStoredItems()`、`MarksAnItemCompletedOnlyOnce()`；禁止 `Test1`、`Test_Create_EmptyTitle`、单写 `Create()` 这类无法看出目的的命名。
+- **私有字段命名**：私有字段（private field，常被口语称为“私有变量”）使用下划线开头的小驼峰：`_` + camelCase，例如 `private readonly IWorkItemService _workItemService;`、`_isBusy`。公共/受保护成员仍按 .NET 约定使用 PascalCase；不要把下划线前缀用于参数、局部变量或公共属性。
 - 所有面向用户的错误来自 ViewModel 的 UI 中立状态；业务/驱动层不显示弹窗、不写 UI 文案以外的展示逻辑。不要静默吞异常。
 - 代码里不写“补丁式”魔法注册、隐式反射发现或运行时 IL 技巧。显式、可读、可下断点优先。
 - **代码注释保持简短**：不要写长篇大论的注释、逐行复述代码、把教程或设计讨论塞进注释或长段 XML 文档注释。注释只解释非显而易见的“为什么”、约束、不变量、风险或外部协议；若确实需要介绍代码背景、设计取舍、数据流或跨文件原理，新建一篇聚焦的源码说明 Markdown 文档（放入 `docs/` 的文档树并从相关入口/父文档链接），代码里只留必要的简短指向，如 `// Why: docs/...md`。公开 API 的 XML 注释保持简短，详细背景放到该 Markdown 文档。
@@ -48,8 +49,8 @@
 
 ## 代码规范、命名与静态状态
 
-- **所有源码遵循 .NET 官方语法与 API 规范。** C# 源码使用官方 .NET/C# 编码约定和 SDK 自带分析器：类型、方法、属性、事件使用 PascalCase；参数、局部变量使用 camelCase；接口以 `I` 开头；异步方法以 `Async` 结尾；默认一个文件一个主要类型，使用文件作用域命名空间和一致的 using 顺序。XAML、Razor 等源码遵循各自技术栈的官方约定，并保持同一业务术语。唯一显式例外是上文规定的**单元测试方法使用小驼峰 camelCase**。不得靠压制或关闭分析器来规避规范；确需局部例外时收窄到具体位置并写明原因，且不得为此自行添加分析器包。
-- **命名必须自解释，注释不能替代命名。** 所有变量、参数、字段、函数/方法、类型与测试的名称都要直接表达“它是什么”或“它做什么”，优先使用业务术语和动作，让人不看注释也能知道职责。禁止无意义缩写、单字母变量（极小作用域的循环索引除外）、编号和模糊名称，例如 `data`、`obj`、`tmp`、`helper`、`manager`、`Process1`、`DoWork()`。布尔值使用 `is` / `has` / `can` / `should` 等明确语义，集合用复数，方法用动词短语；名称首先应回答业务问题，而不是描述实现细节（如 `openWorkItems` 优于 `list2`，`rejectsBlankTitleWithoutChangingStoredItems()` 优于 `TestCreate()`）。如果需要注释才能解释名称，先改名。
+- **所有源码遵循 .NET 官方语法与 API 规范。** C# 源码使用官方 .NET/C# 编码约定和 SDK 自带分析器：类型、方法、属性、事件使用 PascalCase；参数、局部变量使用 camelCase；私有字段使用下划线开头的小驼峰（`_camelCase`）；接口以 `I` 开头；异步方法以 `Async` 结尾；默认一个文件一个主要类型，使用文件作用域命名空间和一致的 using 顺序。XAML、Razor 等源码遵循各自技术栈的官方约定，并保持同一业务术语。**单元测试方法同样使用 PascalCase**，不能为了区分测试而改大小写。不得靠压制或关闭分析器来规避规范；确需局部例外时收窄到具体位置并写明原因，且不得为此自行添加分析器包。
+- **命名必须自解释，注释不能替代命名。** 所有变量、参数、字段、函数/方法、类型与测试的名称都要直接表达“它是什么”或“它做什么”，优先使用业务术语和动作，让人不看注释也能知道职责。禁止无意义缩写、单字母变量（极小作用域的循环索引除外）、编号和模糊名称，例如 `data`、`obj`、`tmp`、`helper`、`manager`、`Process1`、`DoWork()`。布尔值使用 `is` / `has` / `can` / `should` 等明确语义，集合用复数，方法用动词短语；名称首先应回答业务问题，而不是描述实现细节（如 `_openWorkItems` 优于 `_list2`，`RejectsBlankTitleWithoutChangingStoredItems()` 优于 `TestCreate()`）。如果需要注释才能解释名称，先改名。
 - **非必要不使用静态变量。** 禁止用 `static` 字段或静态属性保存可变全局状态、缓存、测试开关、服务定位器或跨窗口/跨请求数据；不要用静态成员绕过 DI。需要共享状态时，通过 Microsoft DI 显式注册实例并声明生命周期。仅为编译期常量、真正不可变的只读值或无状态的纯函数/扩展方法保留静态形式；扩展方法在 C# 中必须是静态的，这不等于允许静态状态。若确有必要使用静态字段，先说明生命周期、并发安全、重置方式和必要性，并在审查中确认。
 - **接口与扩展方法可参考成熟 .NET 实现。** 对接口边界、扩展方法形状、命名或分层拿不准时，可以研究 Serilog 及 Microsoft 的 BCL、ASP.NET Core、Microsoft.Extensions 等成熟项目的公开 API 与源码，学习它们如何用清晰接口、小方法和显式扩展表达意图；不要照搬不合适的模式，也不要因为参考就引入依赖。Serilog 等开源项目的任何实现代码若被复用，必须遵守其许可证；**参考不等于获准添加 Serilog NuGet 包、静态全局 Logger 或改变已确认的依赖清单。**
 
