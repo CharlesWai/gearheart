@@ -31,7 +31,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |
-| [AGENTS.md](AGENTS.md) | 给后续编码 Agent 的仓库级硬性规则、固定维护计划（M1–M7）与思考模式 |
+| [AGENTS.md](AGENTS.md) | 给后续编码 Agent 的仓库级硬性规则、固定维护计划（M1–M7）、思考模式及文档/测试/注释规范 |
 
 ## 当前已核实
 
@@ -59,7 +59,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 
 - 面向全球的三份基础原则文档 [Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md) 与 [Security and Threat Model](docs/SECURITY.md) 以英文为权威版本；
 - 现有架构、决策与交接的内部文档暂以中文维护。公开前需要对应英文版，但每份文档保持一个权威源，避免双语内容悄悄分叉；
-- 代码标识符、公开 API 名与资源键使用英文命名规范；源码注释解释“为什么”，可使用中文；
+- 代码标识符、公开 API 名与资源键使用英文命名规范；源码注释保持简短，详细背景另建并链接源码说明文档，详见 [AGENTS.md](AGENTS.md)；
 - 用户可见文案必须位于可本地化的边界后；首轮验证界面可以使用中文，但不得把语言写进业务逻辑、驱动或不可替换的标识中。正式声称支持某语言前，需要完成该语言的核心流程验证。
 
 本仓库尚未选择开源许可证。
