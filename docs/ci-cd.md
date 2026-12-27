@@ -49,15 +49,15 @@ Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standal
 ## 4. 当前未包含的边界
 
 - 未设置 branch protection / required status checks；这需要仓库管理员在 GitHub 设置中确认。
-- 未创建 CD workflow、部署环境、密钥、签名或发布步骤；真实部署目标出现后再设计。
+- 未创建 CD workflow、发布环境、密钥或实际发布步骤；CD 目标/发布策略已记录，但 Avalonia、.NET 10 WPF、Blazor 应用项目尚未创建。
 - CI 未连接真实 PLC、运动、视觉、HIVE 或客户网络；只验证当前源码、组件与测试。
 - 没有第三方 Marketplace action、覆盖率/截图对比/UI 自动化包。
 
-## 5. 后续 CD（目标已收到，发布流程待确认）
+## 5. 后续 CD（目标/发布策略已确认，workflow 待实现）
 
-用户已给出目标平台：Avalonia **macOS ARM**、WPF .NET 10 **Windows 10+**、WPF .NET Framework 4.8 **Windows 7+**、Blazor Web **Docker/Linux/Windows**。目标矩阵、OS 支持边界、拟议发布方式及待确认项见 [CD 目标平台与发布矩阵](cd-targets.md)。
+已确认：Avalonia **macOS ARM 为主 + Linux/Windows**；WPF .NET 10 **Windows 10 21H2+、x64**；WPF .NET Framework 4.8 **Windows 7 SP1+、x64**；Blazor Web **Windows 宿主/容器**。发布到 **GitHub Releases**，**人工审批触发**，**签名按情况启用**（未签名只用于内部验证）。目标矩阵、OS 边界与未决项见 [CD 目标平台与发布矩阵](cd-targets.md)。
 
-当前仍没有实际部署 workflow：待确认发布位置（GitHub Releases/GHCR/内网）、触发方式、签名/安装器、Blazor 容器模式和 Windows 10 build 等后再落地。不做未经确认的发布。
+当前仍没有实际 release workflow：Avalonia、.NET 10 WPF、Blazor 应用项目尚未创建；Blazor 的 Windows 宿主形态（IIS/Windows Service/Kestrel/Windows 容器）和安装包/版本号策略仍待确定。不做未经确认的发布。
 
 ## 6. 离线开发
 

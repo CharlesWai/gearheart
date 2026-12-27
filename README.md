@@ -23,7 +23,7 @@
 
 这是面向全球的框架：产品、设计与安全三份基础原则文档以英文为权威版本，用户可见界面遵循可本地化与无障碍设计原则。
 
-GitHub 仓库已接入并启用 Actions：Windows 与 macOS 均完成构建和测试。CD 目标平台已收到（见 [CD 目标平台与发布矩阵](docs/cd-targets.md)）；发布位置、签名和触发方式仍待确认。
+GitHub 仓库已接入并启用 Actions：Windows 与 macOS 均完成构建和测试。CD 目标已细化（见 [CD 目标平台与发布矩阵](docs/cd-targets.md)）：发布到 GitHub Releases，人工审批触发，签名按情况启用；release workflow 仍未创建。
 
 已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉，业务核心是**工业数据采集**；设备程序还内置 HMI。已明确每设备一个由 **WPF 或 Avalonia 启动的 IHost 通用主机设备程序**，同一进程承载业务、驱动和 WebAPI，Blazor 通过该 WebAPI 访问。已确认：窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过**原生 x64 P/Invoke**接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。Mac 用于开发且未来可能有 macOS 客户端。架构与模块边界已按[基础架构确认基线](docs/architecture-baseline.md)确认；并发命令语义、认证/授权、实时/安全边界与生产网络仍在进入相应业务前按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认。
 
@@ -75,7 +75,7 @@ dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Prese
 | [依赖与离线基线](docs/dependencies.md) | 已决定与待确认的 NuGet 包、版本、用途与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | GitHub Actions macOS/Windows CI 已通过；构建、测试、锁文件与 CD 边界 |
-| [CD 目标平台与发布矩阵](docs/cd-targets.md) | Avalonia macOS ARM、WPF .NET 10 Windows 10+、WPF net48 Windows 7+、Blazor Docker/Linux/Windows（CD 待设计） |
+| [CD 目标平台与发布矩阵](docs/cd-targets.md) | Avalonia macOS ARM（主）+ Linux/Windows；WPF .NET 10 Windows 10 21H2+ x64；WPF net48 Windows 7 SP1+；Blazor Windows；GitHub Releases + 人工审批 |
 | [AGENTS.md](AGENTS.md) | 给后续编码 Agent 的仓库级硬性规则、固定维护计划（M1–M7）、思考模式及文档/测试/注释规范 |
 
 ## 当前已核实
