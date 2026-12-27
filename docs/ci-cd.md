@@ -42,6 +42,7 @@ Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standal
   - macOS：构建成功，测试 **5/5 通过**（17s）。
   - Windows：完整解决方案构建成功，测试 **5/5 通过**（1m8s）。
   - Restore 在锁定模式下成功；未出现被提升为错误的警告。
+- 删除首次 bootstrap 条件并统一 locked-mode 后，[run 52066845723](https://github.com/CharlesWai/gearheart/actions/runs/52066845723)（commit `2684277`）再次成功：macOS 13s、Windows 1m6s，两个 job 各 **5/5** 测试通过。
 - 首次运行（`53fd944`，run `52065925330`）在 restore/build 成功后，于 test 步骤失败：`.NET 10 SDK` 的 VSTest 目标不再支持 Microsoft.Testing.Platform。已通过 `global.json` 的 MTP runner 设置和 `dotnet test --project` 修复，并重新运行成功。
 - GitHub 托管 Windows runner 只证明 WPF **可构建、自动化测试可通过**；没有启动交互式 WPF 窗口做人工验收。该验收仍需 Windows 交互环境。
 
