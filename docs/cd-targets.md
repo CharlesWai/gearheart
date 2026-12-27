@@ -13,7 +13,7 @@
 | WPF（.NET Framework 4.8） | **Windows 7 SP1 及以上，x64** | .NET Framework 4.8 | 目标机器须安装 .NET Framework 4.8；Windows 7 需 SP1 与系统更新。如要 32 位另出 x86。 |
 | Blazor Web App | **Windows 宿主 + Windows 容器；Linux 容器 + Linux 原生** | .NET 10 / ASP.NET Core Runtime | 四种模式均列入目标；具体优先组合与 Windows 宿主形态（IIS/Service/Kestrel）待定；Linux/Windows 默认 x64，未要求 Linux ARM64。 |
 
-**Windows 交付要求：**需要 **EXE 安装包**，并且同时提供 **ZIP**。至少覆盖 WPF .NET 10、WPF .NET 4.8 和 Avalonia Windows 桌面发布；Blazor Web 的 Windows 制品是否也用 EXE 安装包待确认。
+**Windows 交付要求：**需要 **EXE 安装包**，并且同时提供 **ZIP**。覆盖 WPF .NET 10、WPF .NET 4.8、Avalonia Windows 和 Blazor Web 的 Windows 原生宿主。
 
 ## 2. 发布与审批
 
@@ -51,7 +51,7 @@
 
 ### Blazor Web — Windows / Linux 宿主与容器
 
-- Windows 宿主：`dotnet publish -c Release -r win-x64`，采用 IIS、Windows Service 或 Kestrel 独立宿主（最终形式待定），并打 ZIP/安装包。
+- Windows 宿主：`dotnet publish -c Release -r win-x64`，采用 IIS、Windows Service 或 Kestrel 独立宿主（最终形式待定），交付 EXE 安装包 + ZIP。
 - Windows 容器：使用 Windows Server 基础镜像（不能沿用 Linux 基础镜像）。
 - Linux 原生：`dotnet publish -c Release -r linux-x64`（目标发行版/RID 待定），产出压缩包。
 - Linux 容器：使用 .NET 10 ASP.NET Core Linux 基础镜像；容器 registry/GitHub Releases 交付形式待定。
