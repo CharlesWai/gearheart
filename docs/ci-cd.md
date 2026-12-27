@@ -55,9 +55,9 @@ Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standal
 
 ## 5. 后续 CD（目标/发布策略已确认，workflow 待实现）
 
-已确认：Avalonia **macOS ARM 为主 + Linux/Windows**；WPF .NET 10 **Windows 10 21H2+、x64**；WPF .NET Framework 4.8 **Windows 7 SP1+、x64**；Blazor Web **Windows 宿主/容器**。发布到 **GitHub Releases**，**人工审批触发**，**签名按情况启用**（未签名只用于内部验证）。目标矩阵、OS 边界与未决项见 [CD 目标平台与发布矩阵](cd-targets.md)。
+已确认：Avalonia 为 **macOS ARM 主目标 + Linux/Windows x64 与 ARM64**；WPF .NET 10 为 **Windows 10 21H2+、x64**；WPF .NET Framework 4.8 为 **Windows 7 SP1+、x64**；Blazor Web 为 **Windows 宿主/Windows 容器 + Linux 容器/Linux 原生**。Windows 交付 **EXE 安装包 + ZIP**；发布到 **GitHub Releases**，**人工审批触发**，**签名按情况启用**（未签名只用于内部验证）。版本号原则为“不新增模块的小改动递增版本号”，建议按 SemVer PATCH；新增模块 MINOR、破坏性变更 MAJOR（待确认）。目标矩阵、OS 边界与未决项见 [CD 目标平台与发布矩阵](cd-targets.md)。
 
-当前仍没有实际 release workflow：Avalonia、.NET 10 WPF、Blazor 应用项目尚未创建；Blazor 的 Windows 宿主形态（IIS/Windows Service/Kestrel/Windows 容器）和安装包/版本号策略仍待确定。不做未经确认的发布。
+当前仍没有实际 release workflow：Avalonia、.NET 10 WPF、Blazor 应用项目尚未创建；Blazor 的 Windows 宿主形式（IIS/Windows Service/Kestrel）和 EXE 安装器技术（Inno Setup 等）仍待确定。不做未经确认的发布。
 
 ## 6. 离线开发
 
