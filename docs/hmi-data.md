@@ -58,15 +58,35 @@
 
 ## 5. SQLite 包与版本（D16，需你确认）
 
-我建议使用 **`Microsoft.Data.Sqlite` 10.0.16**（MIT）作为直接 NuGet 包；它提供 SQLite 的 ADO.NET 接口，不引入 EF Core。该包已知会带入：
+我建议使用 **`Microsoft.Data.Sqlite` 10.0.16**（MIT）作为直接 NuGet 包；它提供 SQLite 的 ADO.NET 接口，是底层提供程序，本身不是 ORM（是否叠加 Dapper/EF Core 见第 6 节）。各关联包的作用：
 
-- `Microsoft.Data.Sqlite.Core` 10.0.16（MIT，`netstandard2.0`/`net8.0` 资产）；
-- `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）；
-- `SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等传递包/原生库（完整闭包以首次还原后的 lock file 为准）。
+- `Microsoft.Data.Sqlite`：便利入口/元包，拉取 `Microsoft.Data.Sqlite.Core` 与原生 SQLite 运行时捆绑；本身基本不含实现 DLL。
+- `Microsoft.Data.Sqlite.Core` 10.0.16（MIT，`netstandard2.0`/`net8.0` 资产）：托管 ADO.NET 提供程序，提供 `SqliteConnection`、`SqliteCommand`、`SqliteDataReader`、事务、参数等。
+- `SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）：选择和初始化 SQLite 原生库的捆绑包，让我们的代码不用自己部署/初始化本机 SQLite。
+- `SQLitePCLRaw.core`：托管的底层 SQLite 抽象/接口层，上面的 ADO.NET 提供程序通过它调用原生库。
+- `SQLitePCLRaw.provider.e_sqlite3`：把 core 的调用绑定到 SQLite 原生实现的 provider。
+- `SQLitePCLRaw.provider.dynamic_cdecl`：部分平台上按系统方式动态加载原生库的 provider（bundle 的传递依赖之一）。
+- `SQLitePCLRaw.lib.e_sqlite3`（及 bundle 按目标平台/RID 解析出的原生资产）：真正编译好的 SQLite 原生库；它们不是额外业务框架。
+
+这些虽然看起来包多，但分工是“ADO.NET API → 低层封装 → provider → 原生 SQLite 引擎”，不是多套 ORM。完整闭包以首次还原后的 lock file 为准。
 
 **在得到你对 D16 的明确确认前，不添加此包、不执行还原、不提交锁文件。** 其他数据库/ORM（EF Core、Dapper、SQLCipher、SQLite 加密包等）都不在基线中；若以后需要静态加密或 ORM，另行确认。SQLite 数据库文件路径、备份/恢复、权限与迁移方案也待确定。
 
-## 6. 待你确认
+## 6. SQLite 访问方式：ADO.NET / Dapper / EF Core（D17，待确认）
+
+**`Microsoft.Data.Sqlite` 是 SQLite 的 ADO.NET 提供程序，不是 ORM。** Dapper 和 EF Core 是可选地叠加在它上面的数据访问方式，都需要通过它（或其 Core 包）打开 SQLite；它们不能替代底层 SQLite 提供程序。不能同时混用 Dapper 和 EF Core 作为同一模块的数据访问方式。
+
+| 方式 | 它做什么 | 额外直接包 | 优点 | 代价 |
+|---|---|---|---|---|
+| **直接 ADO.NET（推荐首版）** | 使用 `SqliteConnection`、`SqliteCommand`、参数、`SqliteDataReader` 和显式事务；手写 SQL 与行映射 | 无（只需 D16 的 `Microsoft.Data.Sqlite`） | 依赖最少、行为最透明、离线调试最直接；容易保证报警+outbox 的同一本地事务 | 要自己写/审阅 SQL、映射和 schema 迁移 |
+| Dapper（若需要 micro-ORM） | 把查询结果映射到对象/参数，仍是手写 SQL；事务仍由代码控制 | `Dapper`（当前稳定版 2.1.100） | 比手写映射少样板，轻量，保持 SQL 可见 | 多一个第三方包；不负责 schema 迁移；仍需自己写 SQL |
+| EF Core SQLite | 完整 ORM：实体模型、变更追踪、LINQ 查询、迁移和关系管理 | `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 及其关系型/核心/提供程序传递包 | 模型和迁移工具成熟，适合关系复杂、频繁演进的 schema | 依赖和抽象层更重、启动更慢、排障更绕；离线包和管理成本增加；迁移工具也可能需要额外确认 |
+
+**建议**：首版使用 **直接 ADO.NET + `Microsoft.Data.Sqlite`**，不加 Dapper 或 EF Core；用参数化 SQL、显式事务和简单的 schema 版本号/迁移脚本。若之后行映射的重复代码确实成为负担，再提出 Dapper（首选 micro-ORM 候选）；EF Core 只有在确实需要其模型/迁移能力时才评估。无论哪种方式都必须参数化查询，不能用字符串拼接 SQL。
+
+如果选择 Dapper 或 EF Core，它们属于新的第三方/额外 NuGet 依赖，必须按 D17 明确确认后再加入；它们不包含在 D16 的批准范围内。当前所有包都尚未安装。
+
+## 7. 待你确认
 
 1. HIVE 的完整 HTTP 接口、鉴权、payload、成功标准、幂等去重、重试/保留/批量策略。
 2. “立刻响应”的具体时延目标；复位是否需要等待 PLC 确认；确认/复位流程的准确语义。
@@ -74,3 +94,4 @@
 4. 配方是否需要版本/审批/导入导出；报警/参数/审计历史的保留期与清理/备份/恢复策略。
 5. SQLite 数据库文件的位置与 Windows 账户/ACL；是否需要静态加密（若需要可能新增 SQLCipher 等包，必须另行确认）。
 6. 是否确认 D16 的 `Microsoft.Data.Sqlite` 10.0.16 及上述传递依赖？
+7. SQLite 访问方式（D17）：是否同意首版采用直接 ADO.NET？如要 Dapper 或 EF Core，请明确选择并确认相应新增包。

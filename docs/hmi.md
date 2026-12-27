@@ -25,7 +25,7 @@
 - HMI 是设备程序的 UI 层，复用共享 ViewModel 与 Business 服务；不直接访问 PLC、运动控制器、相机 SDK 或驱动端口，不绕过业务规则。
 - 本地 HMI 的视图/ViewModel 不把 SQL、HTTP、密码 Hash 或角色表当 UI 逻辑；这些通过 Business 服务与独立驱动完成。
 - 权限校验在 Business/应用服务层执行，不只是隐藏按钮。HMI 的当前用户与权限来自本地 SQLite 登录服务。
-- SQLite 持久化由独立驱动项目实现业务端口；具体包与版本见[HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)的 D16。
+- SQLite 持久化由独立驱动项目实现业务端口；具体包、版本与访问方式（ADO.NET/Dapper/EF Core）见[HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)的 D16/D17。
 - 角色、权限、继承和密码 Hash 的方案见 [HMI 角色、权限与本地登录](hmi-access-control.md)。
 
 ## 3. 已确认与仍待细化的 HMI 范围

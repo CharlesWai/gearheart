@@ -75,11 +75,22 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 | 包 ID | 版本 | 使用位置 | 作用 |
 |---|---:|---|---|
-| `Microsoft.Data.Sqlite` | 10.0.16 | HMI SQLite 持久化驱动 | SQLite ADO.NET 提供程序；不用 EF Core |
+| `Microsoft.Data.Sqlite` | 10.0.16 | HMI SQLite 持久化驱动 | SQLite 的 ADO.NET 提供程序（底层；Dapper/EF Core 若选用会叠加其上） |
 
 - 已知传递包：`Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 及 bundle 解析出的原生库/平台包；完整闭包以实际还原后的 lock 文件为准。
 - `Microsoft.Data.Sqlite` 与 `Microsoft.Data.Sqlite.Core` 为 MIT；`SQLitePCLRaw.*` 为 Apache-2.0。即使用户已要求“使用 SQLite”，具体 NuGet 包/版本与传递闭包仍按 NuGet 闸门等待 D16 的明确确认，未确认前不安装。
-- 这是为 HMI 的配方、报警、参数和本地身份数据新增的包；不添加 EF Core、Dapper、SQLCipher 或其他加密/ORM 包。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
+- 这是为 HMI 的配方、报警、参数和本地身份数据新增的包。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
+
+### SQLite 访问方式候选（D17，未批准）
+
+建议首版直接用 ADO.NET，不额外引入 ORM。只有你在 D17 中选择以下方式后，才会把对应包加入直接依赖；不能同时混用 Dapper 和 EF Core。
+
+| 包 ID | 版本 | 作用 | 何时才引入 |
+|---|---:|---|---|
+| `Dapper` | 2.1.100 | 轻量 micro-ORM，只做参数/结果映射；SQL、事务和 schema 迁移仍由我们手动控制 | 选择 Dapper 时 |
+| `Microsoft.EntityFrameworkCore.Sqlite` | 10.0.16 | EF Core SQLite 提供程序；使用完整 ORM、LINQ、变更追踪/迁移时采用；会带入 EF Core/关系型/核心等传递包 | 选择 EF Core 时 |
+
+这些候选包及其传递依赖当前均未获确认、也未安装；D16 仅覆盖 `Microsoft.Data.Sqlite` 包的本身及其固有 SQLite 传递链，不覆盖 Dapper/EF Core。详情见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) 第 6 节。
 
 ## 3. 传递依赖与许可
 

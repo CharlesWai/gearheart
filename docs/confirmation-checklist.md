@@ -11,7 +11,7 @@
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
 - `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
-- 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包见 D16。
+- 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包与访问方式见 D16/D17。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -167,7 +167,18 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 ### D16 — SQLite NuGet 依赖（待确认）
 
-落实你的 SQLite 要求需要新增直接包 **`Microsoft.Data.Sqlite` 10.0.16**（MIT），即我建议的 SQLite ADO.NET 提供程序，不使用 EF Core。已知传递依赖包括 `Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等；完整闭包由首次还原后的 `packages.lock.json` 确认。未获确认前不添加此包、不还原、不提交锁文件。若你要加密 SQLite、ORM 或其他 SQLite 包，另行确认。
+落实你的 SQLite 要求需要新增直接包 **`Microsoft.Data.Sqlite` 10.0.16**（MIT），即我建议的 SQLite ADO.NET 提供程序；它本身只是底层提供程序，是否再叠加 Dapper/EF Core 见 D17。已知传递依赖包括 `Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等；完整闭包由首次还原后的 `packages.lock.json` 确认。未获确认前不添加此包、不还原、不提交锁文件。若你要加密 SQLite、ORM 或其他 SQLite 包，另行确认。
+
+### D17 — SQLite 访问方式
+
+`Microsoft.Data.Sqlite` 是 ADO.NET 提供程序，不是 ORM；Dapper 和 EF Core 都叠加在它之上。
+
+- **推荐首版直接使用 ADO.NET + `Microsoft.Data.Sqlite`**：不新增 Dapper/EF Core，SQL、事务和映射显式可见；适合报警 + outbox 的本地事务和离线调试。
+- 如果选择 **Dapper**：新增直接包 `Dapper` 2.1.100（微 ORM，仍写 SQL，不负责迁移）；需另行确认。
+- 如果选择 **EF Core SQLite**：新增 `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 及其核心/关系型提供程序传递包（完整闭包待还原确认）；依赖更重，若重迁移/复杂模型再考虑。
+- 不可同时混用 Dapper 和 EF Core；D16 仅覆盖 `Microsoft.Data.Sqlite` 本身，不覆盖 Dapper/EF Core 的额外包。
+
+详见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) 第 6 节。请选择 D17：直接 ADO.NET（推荐）、Dapper，或 EF Core。
 
 ## 本次确认不包含
 
