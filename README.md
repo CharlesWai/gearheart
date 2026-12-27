@@ -1,6 +1,6 @@
 # AppFoundation
 
-> **当前阶段：架构方案待确认。**
+> **当前阶段：基础架构与主要模块待最终确认。**
 > 本仓库目前只有设计与协作文档，**还没有创建任何 .NET 源码或项目文件，也没有安装 NuGet 包、DSH 插件或 MCP**。
 
 `AppFoundation` 是当前使用的工作名，用作解决方案、项目与命名空间前缀；如果已有正式名称，在开工前替换即可。
@@ -25,7 +25,8 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 
 | 文档 | 内容 |
 |---|---|
-| [确认清单](docs/confirmation-checklist.md) | **需要你确认的决策、推荐项与回复方式** |
+| [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) | **当前开工前需要确认的 B1–B8；业务细节已后置，不阻塞** |
+| [确认清单](docs/confirmation-checklist.md) | 详细决策台账；业务细节问题已后置，不阻塞基础架构确认 |
 | [框架蓝图](docs/framework-blueprint.md) | 分层、依赖方向、MVVM、DI、驱动边界、验证模块、验收与实施顺序 |
 | [Product Principles](docs/PRODUCT.md) | 产品原则（英文，面向全球的权威版本） |
 | [Design Principles](docs/DESIGN.md) | 设计原则（英文）：架构与 UI/UX、无障碍、本地化 |
@@ -53,7 +54,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 
 ## 确认闸门
 
-请先阅读[确认清单](docs/confirmation-checklist.md)。在你明确确认之前，不会：
+请先阅读[基础架构与主要模块确认基线](docs/architecture-baseline.md)。详细[确认清单](docs/confirmation-checklist.md)保留为此前的决策台账，业务细节已后置，不阻塞基础架构确认。在你明确确认基础架构之前，不会：
 
 1. 创建或修改任何 `.cs`、`.csproj`、`.xaml`、`.razor` 等源码/项目文件；
 2. 还原或添加 NuGet 包；

@@ -1,0 +1,116 @@
+# 基础架构与主要模块确认基线（v1）
+
+- 状态：**Proposed — 当前最终确认入口；业务细节已延后**
+- 日期：2026-12-27
+- 相关文档：[框架蓝图](framework-blueprint.md) · [工业集成适配评估](industrial-integration.md) · [设备程序与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [数据采集架构方向](data-acquisition.md) · [AGENTS.md](../AGENTS.md)
+
+本次只确认**基础架构、主要模块、运行时边界和工程底线**。具体 PLC 型号/参数、HIVE HTTP 接口、报警定义、HMI 页面、采样频率/保留期、客户业务规则等内容一律后置，不阻塞本基线，也不需要现在回答。
+
+业务细节到达后，先在对应专题文档确认真实用例，再按本基线和现有变更规则调整；不会用未知业务重写基础架构。
+
+## B1 — 平台与目标框架
+
+- 生产代码与测试只用 **.NET/C#**；不引入 JavaScript/TypeScript 业务工程或自定义 JS 业务规则。
+- **UI、设备程序、WebAPI、Blazor 与测试使用 .NET 10 LTS**；`Business` 与共享 `Presentation` 保留 `netstandard2.0`，只使用该目标可用的 BCL API。
+- **WPF** 目标 `net10.0-windows`，**Avalonia** 目标 `net10.0`，**Blazor Web App** 使用 Interactive Server；macOS 可开发和验证 Avalonia/Blazor，WPF 运行验收仅在 Windows 上做。
+- 真实设备程序运行在 **Windows x64**，通过**原生 x64 P/Invoke**调用厂商 SDK；不再使用旧 `.NET Framework` 托管 SDK 适配子进程。驱动/互操作项目目标随宿主与 SDK 需求决定，不强制 `netstandard2.0`；Mac 不加载 Windows 原生 DLL。
+- 运行时/第三方包升级需得到确认；当前已按授权决定 SQLite + Dapper（见 B6）。
+
+## B2 — 分层与依赖方向
+
+```text
+UI View
+  → Presentation ViewModel
+    → 应用服务契约（Business）
+      → 业务服务 / 业务规则
+        → 业务层定义的驱动端口
+          → 独立驱动项目 → 外部技术/SDK
+```
+
+- `Business` 拥有应用服务契约、业务规则、DTO 和驱动端口；不引用任何具体驱动、UI 或驱动实现。
+- 驱动项目只引用 Business（端口/契约）与自身需要的运行时/原生库，不引用 Presentation、UI 或其他驱动。不建“万能基础设施”项目。
+- `Presentation` 不引用 UI 框架或驱动；只依赖共享服务契约、CommunityToolkit.Mvvm 与 BCL。
+- `UI.Avalonia`/`UI.Wpf` 是设备程序的组合根；`UI.Blazor` 是 HTTP 客户端，不引用任何设备驱动。View/Code-behind 不直接调用 Business 服务或驱动。
+- 不引入通用 Repository/Unit of Work、MediatR、AutoMapper 等无实际必要的封装。
+
+## B3 — 主要项目与模块
+
+以下为工作名，具体项目名可在开工前统一确认。
+
+| 模块/项目 | 目标 | 责任 |
+|---|---|---|
+| `AppFoundation.Business` | `netstandard2.0` | 业务模型/规则、应用服务契约与实现、驱动端口、访问控制与权限检查；功能上覆盖数据采集、HMI 应用服务、报警/配方/参数、外部集成等 |
+| `AppFoundation.Presentation` | `netstandard2.0` | 三套 UI 共享的、UI 框架中立的 ViewModel、命令、校验与状态模型 |
+| `AppFoundation.DeviceHosting` | .NET 10 | `IHost` 组合与启动、WebAPI 端点映射、设备程序宿主基础设施；只编排，不写业务规则 |
+| `AppFoundation.Clients.Http` | .NET 10 | 以 HTTP 实现共享应用服务契约，供 Blazor/远程客户端使用；不引用设备驱动 |
+| `AppFoundation.Drivers.*` | 适配宿主/原生 SDK 的要求 | 每协议/厂商/外部系统一个独立驱动项目：PLC、运动、视觉、SQLite、HIVE HTTP 等，各自只做外部适配 |
+| `AppFoundation.UI.Wpf`、`AppFoundation.UI.Avalonia` | `net10.0-windows` / `net10.0` | 设备程序：启动 IHost、同一进程提供 WebAPI、承载本地 HMI；组合具体模块与驱动 |
+| `AppFoundation.UI.Blazor` | `net10.0` | 浏览器客户端，通过 WebAPI 访问设备；不直接持有驱动/SDK |
+| `tests/*` | `net10.0` | 业务、驱动适配、Presentation 的自动化测试；UI 运行不能造假，Windows/WPF 在 Windows 验收 |
+
+HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中的 UI 模块。SQLite 持久化、HTTP 客户端/认证、报警 outbox 等按各自的业务边界放在独立驱动或 `Clients.Http`，不把 SQL/SDK/HTTP 细节带进 ViewModel。
+
+## B4 — 运行结构与 UI 访问
+
+- **每设备一个 WPF 或 Avalonia 设备程序**；程序启动时初始化 `IHost` 通用主机，同一进程承载 Business、驱动、WebAPI 和本地 HMI。窗口关闭/程序退出时 IHost、WebAPI、后台服务一起停止，不默认后台驻留。
+- 本地 WPF/Avalonia HMI 通过同一 DI 容器调用 Business 服务，不经过 HTTP 自调用；授权、命令仲裁、幂等与错误规则仍由 Business/应用服务执行。
+- **Blazor Web 是跨机器 WebAPI 客户端**（平板可作为调试设备）。本地 HMI、Blazor 会话/其他 UI 可同时读写同一设备；所有写/运动命令进入设备程序的统一应用服务/命令仲裁入口，不允许各 UI 自行假设独占或自行加锁。
+- WebAPI 只作传输层：接收请求、调用应用服务并返回 DTO；不实现业务规则、不直接访问驱动。WebAPI 的跨机器访问必须有认证、授权、TLS/网络安全与审计；具体认证协议/部署拓扑可以作为后续设计，不改变本基线。
+- 业务是否/hard real-time 由后续专题确认，但**普通 WPF/Avalonia + IHost 进程不是安全级控制器**：急停、安全门、安全联锁、硬实时伺服闭环等不能按本基线自动视为可由该进程实现；若确需 .NET 承担，必须另立实时/安全架构评审和认证方案。
+
+## B5 — MVVM、DI 与契约
+
+- 统一使用 `CommunityToolkit.Mvvm`；共享 ViewModel 只依赖 UI 中立的服务契约、BCL 与工具包。ViewModel 不访问 SQL、HTTP、SDK、驱动或 UI 框架类型。
+- 本地 HMI 在 DI 中注册 Business 的服务实现；Blazor 在 DI 中注册 `Clients.Http` 的 HTTP 实现；两边共享同一组应用服务契约与 DTO。HTTP 协议细节局限在 HTTP 客户端/端点适配中，不进入 ViewModel。
+- 使用 Microsoft DI；每个模块提供显式 `AddXxx()` 扩展，组合根只调用扩展。禁止程序集扫描/自动注册、静态 `ServiceProvider`、ViewModel Locator 和第二套 IoC 容器。
+- 服务/驱动默认 Singleton（无当前 UI 状态、可并发）；ViewModel 为 Scoped（桌面每个窗口/Blazor 每个 circuit）。并发安全由设备程序/应用服务和驱动自己保证。
+- 接口只用于真实的可替换边界或测试点；不为了“可扩展”制造通用仓储/管理器/万能消息接口。
+
+## B6 — 数据、持久化、身份与报警边界
+
+- **SQLite + Dapper**：已决定 `Microsoft.Data.Sqlite` 10.0.16 + `Dapper` 2.1.100；不使用 EF Core。SQLite 只承担本地低容量、事务型数据：用户/角色/权限、配方、参数、报警/审计、HIVE outbox、schema 版本等。
+- 高频、长期原始采集历史走独立的 `IHistoryStore` 端口；SQLite 不是历史数据库。历史存储的具体产品/格式待实际采样率、tag 数、保留期数据确定，不提前加数据库包。
+- **权限**：初始 RBAC 层级为操作员 → 维护人员 → 调试人员，管理员单独；单父角色继承、每用户一个角色、权限可编辑；以 Business 授权检查为准。初始权限矩阵见 [HMI 角色、权限与本地登录](hmi-access-control.md)。
+- **登录**：本地 SQLite 保存密码 Hash，使用 .NET 内置 PBKDF2-HMAC-SHA256 + 每用户随机盐 + 版本化参数；不存明文密码、不可逆保存之后也不得记录 Hash。WebAPI 使用同一用户/权限源或受控服务身份的方式待认证设计确认，不能明文传输密码。
+- **报警**：本地 HMI 报警复位反馈目标 ≤100 ms（目标硬件实测）；本地复位与 HIVE 上报分离，SQLite 事务保存报警状态和 outbox，HIVE HTTP 后台异步至少一次投递并带唯一 EventId。报警产生/确认/复位均生成事件。
+- 采集数据带源时间戳、采集时间、质量和序号；业务层/驱动层处理超时、重连、背压和失败状态，不能把旧值当实时值显示。
+- 生产 WebAPI/Blazor 跨机器访问、操作员身份、客户凭据、OT/IT 网络边界、日志/审计等安全要求在实现前按 Security 文档补齐；验证用无认证 loopback 模式不能直接上生产网络。
+
+## B7 — 驱动与 SDK 规则
+
+- 一个协议/厂商/外部职责一个独立 Driver 项目；驱动只做外部适配（连接、读写/订阅、协议/内存、I/O 和错误转换），不写业务规则、不碰 UI、不调用其他驱动。
+- 设备 SDK 通过原生 x64 P/Invoke 接入；必须封装调用约定、结构体布局、编码、句柄/非托管内存所有权、线程限制、超时和清理。原生崩溃会杀死设备程序的 HMI + IHost + WebAPI，需有最小复现、回归测试和现场恢复策略。
+- 每个驱动和外部系统的实际操作所需能力、协议、重试/幂等语义等仍按具体业务用例设计；不把它们作为架构确认的前置条件。
+
+## B8 — 工程底线
+
+- 代码约定、单元测试命名（PascalCase + `Test` / 异步 `AsyncTest`）、私有字段 `_camelCase`、简短注释、渐进式文档、固定维护计划与根因模式继续遵守 [AGENTS.md](../AGENTS.md)。
+- 测试使用已确认的 MSTest SDK；核心业务、驱动和 Presentation 要有自动化测试；Windows x64/WPF/真实硬件/SDK 的验收只能在对应环境完成，不能以 Mac 编译替代。
+- GitHub 账户/仓库后续提供；CI 使用 GitHub Actions（macOS + Windows）、锁定还原和验证；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
+- **NuGet 规则继续生效**：已确认的包和新增决定按依赖文档执行；任何新包需确认。已确认的 SQLite/Dapper 等包在当前阶段尚未安装。
+
+## 不在本次基础架构确认中
+
+以下内容后置，不作为本次确认/开工前置条件：
+
+- 具体 PLC、运动控制器、相机型号与 SDK、协议、参数地址/类型、采样周期；
+- 具体 MES/文件/HIVE 接口、鉴权、payload、字段映射、重试/去重/保留策略；
+- 具体 HMI 页面/操作命令、报警定义与阈值、配方业务、工艺流程图；
+- 具体的角色/参数/诊断界面与命令权限矩阵的细项（初始架构和可编辑模型已定，细节后续确认）；
+- 采样数据量、历史保留周期、时序库选型；
+- 硬实时闭环/插补/安全联锁的实现方案与安全认证（该项需要单独立项；不阻塞普通 HMI/数据采集架构开发）。
+
+## 确认后的动作
+
+在你明确回复确认本基线后：
+
+1. 将本文件和确认状态从 `Proposed` 更新为 `Accepted`，并在确认清单记录；业务文档保持待确认但不阻塞。
+2. 先更新框架蓝图/项目结构以与基线一致，再开始搭建解决方案骨架、目标框架、CI/离线基线。
+3. 按真实业务优先级逐个补专题用例和测试；仍遵守 NuGet 确认与最小依赖原则。
+4. 在源码阶段开始前，不再扩展没有真实用例的抽象。
+
+## 如何确认
+
+可以直接回复：**“基础架构确认”**。
+
+如果只需改个别点，请指定编号，例如：**“B3 的 Clients.Http 暂不建项目；B6 的权限矩阵调整…；其余确认”**。

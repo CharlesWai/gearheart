@@ -5,6 +5,8 @@
 - 日期：2026-12-26
 - 配套文档：[Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [工业集成适配评估](industrial-integration.md) · [设备程序、旧版 SDK 与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [数据采集架构方向](data-acquisition.md) · [依赖与离线基线](dependencies.md) · [DSH 工具与 MCP](dsh-tooling.md) · [确认清单](confirmation-checklist.md)
 
+> 当前生产化基础架构以[**基础架构与主要模块确认基线（v1）**](architecture-baseline.md)为确认入口；本文保留第一轮验证切片和详细设计资料，与基线不一致处按基线确认结果更新。
+
 ## 1. 目标与非目标
 
 ### 目标
