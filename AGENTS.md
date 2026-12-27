@@ -4,7 +4,7 @@
 
 ## 当前阶段：基础架构已确认，按批准范围实施
 
-- [**基础架构与主要模块确认基线**](docs/architecture-baseline.md)（B1–B10）已于 2026-12-27 获用户确认。可按已批准范围创建/修改源码、执行 `dotnet restore`、安装已批准 NuGet 包。
+- [**基础架构与主要模块确认基线**](docs/architecture-baseline.md)（B1–B11）已于 2026-12-27 获用户确认。可按已批准范围创建/修改源码、执行 `dotnet restore`、安装已批准 NuGet 包。
 - 当前已批准的首批实施范围是 **.NET Framework 4.8 单机 WPF 现场验证项目、独立 WPF 控件类库和启动项目样式层**，以及复用它的最小共享 Business/Presentation/Hosting/SystemInfo 模块。不要借此扩大真实数据采集、PLC 驱动、SQLite/HMI 或 WebAPI 业务实现。
 - [确认清单](docs/confirmation-checklist.md) 的 D14 业务细节与 D15–D18 等专项仍后置，不视为已确认；涉及真实业务、新增依赖或架构变化时先更新基线并请求确认。仍不新增 DSH 插件/MCP。
 - 文档、`.gitignore`/`.gitattributes` 等属于协作文件；代码改动必须同步相关文档与测试。
@@ -52,6 +52,7 @@
 - 不修改 `bin/`、`obj/` 或其他生成物；不把临时脚本留在生产项目中。
 - 不创建无必要的空抽象、通用基类、Helper/Common 项目或只转发调用的层。新增抽象必须服务于真实的可替换边界或测试。
 - **单机 .NET Framework 4.8 WPF 需复用共享核心**：`Business`、`Presentation`、`Hosting` 保持 `netstandard2.0`，不得引用 WPF/Avalonia/Blazor、ASP.NET Core 或具体驱动；客户 UI 风格/控件库只能被客户 WPF UI 项目引用，共享核心不得引用它。不能把 .NET 10-only 的 WebAPI/Blazor/Avalonia 宿主说成可被 net48 复用。详见[单机复用边界](docs/single-machine-portability.md)。
+- **本地化资源边界（B11，硬约束）**：用户可见文案必须来自 `.resx` 等可本地化资源。共享 ViewModel 的文案资源归 `AppFoundation.Presentation/Resources`；各 UI 启动项目只拥有自己的 UI 专属文案；WPF/Avalonia 控件类库和主题不含应用/客户专属文案。`Business` 与 `Drivers.*` 不返回最终展示文案（返回错误码/结构化状态/DTO），原始异常或 SDK 消息不能直接展示给操作员；协议与持久化数据不使用可翻译文本作为业务标识。详见[国际化方案](docs/i18n.md)。
 
 ## 代码规范、命名与静态状态
 

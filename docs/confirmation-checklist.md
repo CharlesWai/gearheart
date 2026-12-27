@@ -1,6 +1,6 @@
 # 确认清单
 
-> 本文件是**详细决策台账**。[基础架构与主要模块确认基线](architecture-baseline.md) 的 B1–B10 已获确认；随后已创建 net48 WPF 单机验证项目、控件库与最小共享骨架（尚未在本机还原/构建）。下面的 D14/D15–D18 业务细节仍后置，不代表已经进入对应真实业务实现。
+> 本文件是**详细决策台账**。[基础架构与主要模块确认基线](architecture-baseline.md) 的 B1–B11 已获确认；随后已创建 net48 WPF 单机验证项目、控件库与最小共享骨架（尚未在本机还原/构建）。下面的 D14/D15–D18 业务细节仍后置，不代表已经进入对应真实业务实现。
 >
 > 后续新增/调整依赖或进入具体业务前，仍需按下面的决策项逐项确认；不要再把本页早期的“按推荐方案确认”当作当前开工指令。
 
@@ -201,9 +201,11 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 用户已要求 net48 单机 WPF 使用 `IHost` 通用主机，故决定新增直接包 **`Microsoft.Extensions.Hosting` 10.0.16** 及其 Microsoft.Extensions.* 传递依赖（已核实包内有 `net462`/`netstandard2.0` 资产）。当前尚未还原/安装，构建需在 Windows + .NET SDK 环境进行。详见[单机复用边界](single-machine-portability.md)与[依赖基线](dependencies.md)。
 
-### D20 — 国际化（i18n）方案（待确认）
+### D20 — 国际化（i18n）方案（资源边界已确认；其余待确认）
 
 推荐使用 .NET 内置 `.resx` + `ResourceManager`，由一个共享 `ILocalizationService` 封装；不新增第三方 i18n NuGet 或 `Microsoft.Extensions.Localization` 包。共享 Presentation 与各 UI 启动项目分别拥有自己的资源；Business/Driver 不输出最终展示文案。中性回退语言英语，简体中文使用 `*.zh-CN.resx`；首版语言切换后重启生效。完整理由与迁移步骤见[国际化方案](i18n.md)。
+
+**已确认**：资源归属与文案边界已升级为基线 B11——共享 Presentation/各 UI 拥有各自资源，控件库不含应用文案，Business/Driver 只返回错误码/结构化状态，用户可见文案必须走可本地化资源。
 
 待确认：是否接受该方案、英语/`zh-CN` 的语言组合，以及是否必须支持无重启的语言切换。
 

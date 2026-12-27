@@ -1,6 +1,6 @@
 # AppFoundation
 
-> **当前阶段：基础架构已确认（B1–B10），正在落地 .NET Framework 4.8 单机 WPF 现场验证项目。**
+> **当前阶段：基础架构已确认（B1–B11），正在落地 .NET Framework 4.8 单机 WPF 现场验证项目。**
 > 已创建最小共享骨架和 net48 WPF 验证源码；当前 macOS 未安装 .NET SDK，**尚未完成还原、构建或运行验收**。未安装 NuGet 包、DSH 插件或 MCP，也未配置远程仓库。
 
 `AppFoundation` 是当前使用的工作名，用作解决方案、项目与命名空间前缀；如果已有正式名称，在开工前替换即可。
@@ -53,7 +53,7 @@ dotnet test tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Te
 
 | 文档 | 内容 |
 |---|---|
-| [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) | **已确认的 B1–B10；包含 B9/B10 的 net48 WPF、控件库与样式层决定** |
+| [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) | **已确认的 B1–B11；包含 net48 WPF、控件库与样式层、i18n 资源边界** |
 | [确认清单](docs/confirmation-checklist.md) | 详细决策台账；后续业务细节仍后置 |
 | [框架蓝图](docs/framework-blueprint.md) | 分层、依赖方向、MVVM、DI、驱动边界、验证模块、验收与实施顺序 |
 | [Product Principles](docs/PRODUCT.md) | 产品原则（英文，面向全球的权威版本） |
@@ -66,7 +66,7 @@ dotnet test tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Te
 | [HMI 持久化、报警延迟与 HIVE 上报](docs/hmi-data.md) | 本地 SQLite 数据、低延迟报警复位、HTTP 上报，以及 D16/D17 SQLite 包与访问方式 |
 | [数据采集架构方向](docs/data-acquisition.md) | 采集与 HMI 解耦、SQLite 边界、历史存储端口与已决策的工程方向（D18） |
 | [单机 .NET Framework 4.8 WPF 与模块复用边界](docs/single-machine-portability.md) | 单机 net48 WPF 的共享核心复用、客户 UI 控件隔离与 Hosting 拆分（B9/B10/D19） |
-| [国际化（i18n）方案](docs/i18n.md) | `.resx` + `ResourceManager` + 共享本地化服务（待确认） |
+| [国际化（i18n）方案](docs/i18n.md) | 资源边界已确认（B11）；`.resx` 实现、语言组合和切换方式待确认（D20） |
 | [依赖与离线基线](docs/dependencies.md) | 已决定与待确认的 NuGet 包、版本、用途与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |
@@ -84,7 +84,7 @@ dotnet test tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Te
 
 ## 当前实施状态
 
-[基础架构与主要模块确认基线](docs/architecture-baseline.md) 的 B1–B10 已确认；当前已按 B9/B10 创建 net48 单机 WPF 验证项目与独立控件库。详细[确认清单](docs/confirmation-checklist.md)仍是业务细节台账，其中 D14/D15–D18 的后置项不代表已确认的真实业务实现。
+[基础架构与主要模块确认基线](docs/architecture-baseline.md) 的 B1–B11 已确认；当前已按 B9/B10 创建 net48 单机 WPF 验证项目与独立控件库。详细[确认清单](docs/confirmation-checklist.md)仍是业务细节台账，其中 D14/D15–D18 的后置项不代表已确认的真实业务实现。
 
 仍保留的边界：未经确认不新增 NuGet 包/工具、不改 DSH profile 或接入 MCP；GitHub 账户/仓库尚未提供，因此没有 remote、推送、Actions workflow 或发布配置。WPF/net48 的真实构建与运行验收只能在 Windows 上做。
 

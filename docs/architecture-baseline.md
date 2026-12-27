@@ -1,6 +1,6 @@
 # 基础架构与主要模块确认基线（v1）
 
-- 状态：**Accepted — 基础架构与主要模块已确认（含 B9/B10）；业务细节仍后置**
+- 状态：**Accepted — 基础架构与主要模块已确认（含 B9/B10/B11）；业务细节仍后置**
 - 确认日期：2026-12-27；用户要求新建 .NET Framework 4.8 单机 WPF 验证项目并按独立控件库/UI 启动项目样式层落地
 - 日期：2026-12-27
 - 相关文档：[框架蓝图](framework-blueprint.md) · [工业集成适配评估](industrial-integration.md) · [设备程序与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [数据采集架构方向](data-acquisition.md) · [AGENTS.md](../AGENTS.md)
@@ -112,6 +112,15 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 - 控件库不引用 Business/Presentation/Driver；UI 启动项目/组合根按需引用控件库、共享核心与驱动。客户自定义 UI 控件库也只在其 UI 项目中引用，共享核心不得引用。
 - 当前首批验证落地：net48 单机 WPF 启动项目使用 `AppFoundation.UI.Wpf.Controls`，但主题、颜色与二次样式定义在该启动项目内。
 
+## B11 — 本地化资源与文案职责边界
+
+- 所有用户可见文案必须来自可本地化资源（`.resx`）；业务规则、协议、持久化数据和日志不依赖界面语言，错误用稳定的错误码/状态表达。
+- 共享 ViewModel 的文案资源属于 `AppFoundation.Presentation/Resources`；每个 UI 启动项目只拥有自己的窗口标题、菜单及该 UI 专属文案，放自己的 `Resources`。
+- `AppFoundation.Business` 和 `Drivers.*` **不返回最终展示文案**；它们返回错误码、结构化状态或 DTO。原始异常/SDK 诊断信息不得直接作为操作员提示显示，由 ViewModel 映射为本地化文本。
+- WPF/Avalonia 控件类库与其主题**不内含应用/客户专属文案**；使用方通过 Content/Header 等属性传入由资源提供的文案。客户 UI 自己的资源只由客户 UI 项目维护。
+- 本地化不是协议或数据库字段的业务值；不要持久化可翻译文本作为业务标识，不要把界面文案放进 Business 规则或 Driver。
+- 当前 `docs/i18n.md` 中的 `.resx`+`ResourceManager` 实现、语言组合与重启/即时切换方式仍为 D20 待确认；本节只固定资源归属和文案边界。
+
 ## 不在本次基础架构确认中
 
 以下内容后置，不作为本次确认/开工前置条件：
@@ -125,7 +134,7 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 
 ## 实施状态
 
-1. 2026-12-27 本基线 B1–B10 获用户确认，确认清单同步记录；具体业务专题仍后置。
+1. 2026-12-27 本基线 B1–B11 获用户确认，确认清单同步记录；具体业务专题仍后置。
 2. 用户随后要求先落地 B9 的 net48 WPF 单机验证；已创建最小共享 Business/Presentation/Hosting、SystemInfo 驱动、独立 WPF 控件类库和 net48 单机启动项目。
 3. 测试项目为 `tests/AppFoundation.Presentation.Tests`（net10.0/MSTest）；源码尚未在本机还原或构建——当前 macOS 无 .NET SDK，WPF 也需在 Windows 验收。
 4. 业务专题、真实驱动和新增包仍未获批；源码阶段不扩展没有真实用例的抽象。
