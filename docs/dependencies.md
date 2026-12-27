@@ -152,7 +152,7 @@ Git 跟踪源码、文档、集中版本和 `packages.lock.json`；首次在线�
 
 - 第三方 MVVM 框架：Prism、ReactiveUI、CommunityToolkit.Maui、Caliburn.Micro 等。
 - 第三方 IoC 容器：Autofac、DryIoc、SimpleInjector 等。
-- 第三方校验/映射/管线/日志/序列化/数据库库：FluentValidation、AutoMapper、MediatR、Serilog、NLog、Newtonsoft.Json、Dapper、Entity Framework Core、SQLite 驱动等。
+- 第三方校验/映射/管线/日志/序列化/数据库库：FluentValidation、AutoMapper、MediatR、Serilog、NLog、Newtonsoft.Json、Entity Framework Core 或其他 ORM/数据库驱动等。已另行决定的 `Microsoft.Data.Sqlite`/`Dapper` 属已确认范围。
 - 额外 Avalonia 控件、主题、字体、诊断面板、无头测试包。
 - 浏览器自动化测试包、UI 截图对比包、代码覆盖率包或 BenchmarkDotNet 等。
 - 为了让 netstandard2.0 类库使用现代 API 而额外加入的 PolySharp、System.Text.Json、TimeProvider 兼容包等。

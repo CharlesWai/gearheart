@@ -67,6 +67,7 @@ dotnet test tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Te
 | [数据采集架构方向](docs/data-acquisition.md) | 采集与 HMI 解耦、SQLite 边界、历史存储端口与已决策的工程方向（D18） |
 | [单机 .NET Framework 4.8 WPF 与模块复用边界](docs/single-machine-portability.md) | 单机 net48 WPF 的共享核心复用、客户 UI 控件隔离与 Hosting 拆分（B9/B10/D19） |
 | [国际化（i18n）方案](docs/i18n.md) | `.resx` + `ResourceManager` + 共享 `ILocalizationService`，English/简体中文无重启即时切换（B11/D20） |
+| [仓库目录布局与离线维护](docs/repository-layout.md) | 物理项目目录、相对路径、生成物/离线包位置与离线交付前置 |
 | [依赖与离线基线](docs/dependencies.md) | 已决定与待确认的 NuGet 包、版本、用途与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |
