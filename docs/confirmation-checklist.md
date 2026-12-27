@@ -201,6 +201,12 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 用户已要求 net48 单机 WPF 使用 `IHost` 通用主机，故决定新增直接包 **`Microsoft.Extensions.Hosting` 10.0.16** 及其 Microsoft.Extensions.* 传递依赖（已核实包内有 `net462`/`netstandard2.0` 资产）。当前尚未还原/安装，构建需在 Windows + .NET SDK 环境进行。详见[单机复用边界](single-machine-portability.md)与[依赖基线](dependencies.md)。
 
+### D20 — 国际化（i18n）方案（待确认）
+
+推荐使用 .NET 内置 `.resx` + `ResourceManager`，由一个共享 `ILocalizationService` 封装；不新增第三方 i18n NuGet 或 `Microsoft.Extensions.Localization` 包。共享 Presentation 与各 UI 启动项目分别拥有自己的资源；Business/Driver 不输出最终展示文案。中性回退语言英语，简体中文使用 `*.zh-CN.resx`；首版语言切换后重启生效。完整理由与迁移步骤见[国际化方案](i18n.md)。
+
+待确认：是否接受该方案、英语/`zh-CN` 的语言组合，以及是否必须支持无重启的语言切换。
+
 ## 本次确认不包含
 
 - 任何未列出的 NuGet 包、DSH 插件或 MCP；
