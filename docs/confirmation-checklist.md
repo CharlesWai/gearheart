@@ -13,6 +13,7 @@
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包与访问方式已决定为 Microsoft.Data.Sqlite 10.0.16 + Dapper 2.1.100（D16/D17，不用 EF Core）。
 - 主要业务是工控数据采集。已决定采集与 HMI 解耦、SQLite 仅作本地事务型存储、原始高频历史走独立 `IHistoryStore` 端口（D18），详见[数据采集架构方向](data-acquisition.md)。
+- 单机 net48 WPF 需复用共享核心与客户 UI 控件隔离；共享核心/客户 UI 边界与 Hosting 拆分见[单机复用边界](single-machine-portability.md)（B9）；net48 通用 IHost 的 `Microsoft.Extensions.Hosting` 10.0.16 传递依赖见 D19。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -194,6 +195,12 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 - 扩展方向为边缘缓存/断点续传 → 中央历史库；HMI/Business 不依赖具体历史库。
 
 待现场数据：tag 数、采样周期、保留天数、可接受丢失窗口、存储/查询需求。详见[数据采集架构方向](data-acquisition.md)。
+
+### D19 — 单机 .NET Framework 4.8 通用主机依赖（待确认）
+
+你补充了单机 WPF、.NET Framework 4.8 SDK、客户自定义 UI 风格/控件库且要复用共享架构的场景。基础架构基线新增 B9：共享核心（Business、Presentation、Hosting、支持 net48 的驱动/SQLite 持久化）可复用；.NET 10-only WebAPI/Blazor/Avalonia 宿主不参与；Hosting 拆为 netstandard2.0 通用部分与 .NET 10 WebAPI 部分；客户 UI 控件库只在客户 UI 项目引用。
+
+若 net48 单机使用 `IHost` 通用主机，需新增直接包 **`Microsoft.Extensions.Hosting` 10.0.16** 及其 Microsoft.Extensions.* 传递依赖（已核实包内有 `net462`/`netstandard2.0` 资产）。目前未安装、未还原；确认 D19 前不添加。详见[单机复用边界](single-machine-portability.md)与[依赖基线](dependencies.md)。
 
 ## 本次确认不包含
 

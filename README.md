@@ -25,7 +25,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 
 | 文档 | 内容 |
 |---|---|
-| [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) | **当前开工前需要确认的 B1–B8；业务细节已后置，不阻塞** |
+| [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) | **当前开工前需要确认的 B1–B9；业务细节已后置，不阻塞** |
 | [确认清单](docs/confirmation-checklist.md) | 详细决策台账；业务细节问题已后置，不阻塞基础架构确认 |
 | [框架蓝图](docs/framework-blueprint.md) | 分层、依赖方向、MVVM、DI、驱动边界、验证模块、验收与实施顺序 |
 | [Product Principles](docs/PRODUCT.md) | 产品原则（英文，面向全球的权威版本） |
@@ -37,6 +37,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 | [HMI 角色、权限与本地登录](docs/hmi-access-control.md) | 分级角色、可继承权限、本地 SQLite 密码 Hash 登录（D15） |
 | [HMI 持久化、报警延迟与 HIVE 上报](docs/hmi-data.md) | 本地 SQLite 数据、低延迟报警复位、HTTP 上报，以及 D16/D17 SQLite 包与访问方式 |
 | [数据采集架构方向](docs/data-acquisition.md) | 采集与 HMI 解耦、SQLite 边界、历史存储端口与已决策的工程方向（D18） |
+| [单机 .NET Framework 4.8 WPF 与模块复用边界](docs/single-machine-portability.md) | 单机 net48 WPF 的共享核心复用、客户 UI 控件隔离与 Hosting 拆分（B9/D19） |
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |

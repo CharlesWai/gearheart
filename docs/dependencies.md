@@ -86,6 +86,17 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 已决定使用 **Dapper + Microsoft.Data.Sqlite**，保留显式 SQL/参数/事务和显式 SQL 迁移，不采用 EF Core，也不以纯手写 ADO.NET 作为默认。EF Core SQLite（`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 等）不在当前基线；若未来评估 ORM，必须再次确认。数据采集场景下 SQLite 仅保存事务型数据，高容量历史另走独立历史存储端口；详见[数据采集架构方向](data-acquisition.md)与[HMI 持久化文档](hmi-data.md)第 6 节。
 
+### 单机 .NET Framework 4.8 WPF 的通用主机（D19，待确认）
+
+| 包 ID | 版本 | 使用位置 | 作用 |
+|---|---:|---|---|
+| `Microsoft.Extensions.Hosting` | 10.0.16 | 单机 net48 WPF 引用的共享 `AppFoundation.Hosting`，也供 .NET 10 设备程序使用 | 通用 `IHost`、DI/配置/日志/后台服务宿主；包内有 `net462` 与 `netstandard2.0` 资产 |
+
+- 已核实 `Microsoft.Extensions.Hosting` 10.0.16 的 `net462`/`netstandard2.0` 资产存在；`net48` 可作为 net462 资产消费者。
+- 它会带来 `Microsoft.Extensions.Configuration.*`、`Microsoft.Extensions.Logging.*`、`Microsoft.Extensions.FileProviders.*`、`Microsoft.Extensions.Options` 等大量传递包；完整闭包以首次还原后的 `packages.lock.json` 为准，未确认前不安装。
+- 单机 net48 WPF 不需要 ASP.NET Core WebAPI；`Microsoft.AspNetCore.App` 的 .NET 10 共享框架不能用于 net48。通用 `Hosting` 与 .NET 10 `DeviceHosting` 必须分开。
+- D19 只解决共享通用主机依赖；是否会新增其他 .NET Framework 兼容包，按实际项目需要另行确认。
+
 ## 3. 传递依赖与许可
 
 - 上述包会带入传递依赖与原生运行库。例如 Avalonia 桌面运行时需要其渲染、窗口系统、Skia 等配套包；`MSTest.Sdk` 会带入 MSTest 的测试框架/适配器等子包。**这些由 NuGet 解析，不是我们手工挑选的新依赖。**

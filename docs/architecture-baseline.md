@@ -11,8 +11,8 @@
 ## B1 — 平台与目标框架
 
 - 生产代码与测试只用 **.NET/C#**；不引入 JavaScript/TypeScript 业务工程或自定义 JS 业务规则。
-- **UI、设备程序、WebAPI、Blazor 与测试使用 .NET 10 LTS**；`Business` 与共享 `Presentation` 保留 `netstandard2.0`，只使用该目标可用的 BCL API。
-- **WPF** 目标 `net10.0-windows`，**Avalonia** 目标 `net10.0`，**Blazor Web App** 使用 Interactive Server；macOS 可开发和验证 Avalonia/Blazor，WPF 运行验收仅在 Windows 上做。
+- **常规三宿主设备程序、WebAPI、Blazor 与测试使用 .NET 10 LTS**；`Business`、共享 `Presentation` 与通用 Hosting 保留 `netstandard2.0`，只使用该目标可用的 BCL API。另支持 **.NET Framework 4.8 单机 WPF profile**（见 B9）。
+- **我们的 WPF 设备程序**目标 `net10.0-windows`，**Avalonia** 目标 `net10.0`，**Blazor Web App** 使用 Interactive Server；macOS 可开发和验证 Avalonia/Blazor，WPF 运行验收仅在 Windows 上做。客户 WPF 4.8 单机程序的目标与边界见 B9。
 - 真实设备程序运行在 **Windows x64**，通过**原生 x64 P/Invoke**调用厂商 SDK；不再使用旧 `.NET Framework` 托管 SDK 适配子进程。驱动/互操作项目目标随宿主与 SDK 需求决定，不强制 `netstandard2.0`；Mac 不加载 Windows 原生 DLL。
 - 运行时/第三方包升级需得到确认；当前已按授权决定 SQLite + Dapper（见 B6）。
 
@@ -40,8 +40,9 @@ UI View
 | 模块/项目 | 目标 | 责任 |
 |---|---|---|
 | `AppFoundation.Business` | `netstandard2.0` | 业务模型/规则、应用服务契约与实现、驱动端口、访问控制与权限检查；功能上覆盖数据采集、HMI 应用服务、报警/配方/参数、外部集成等 |
-| `AppFoundation.Presentation` | `netstandard2.0` | 三套 UI 共享的、UI 框架中立的 ViewModel、命令、校验与状态模型 |
-| `AppFoundation.DeviceHosting` | .NET 10 | `IHost` 组合与启动、WebAPI 端点映射、设备程序宿主基础设施；只编排，不写业务规则 |
+| `AppFoundation.Presentation` | `netstandard2.0` | 各 UI 共享的、UI 框架中立的 ViewModel、命令、校验与状态模型；可被 .NET 10 与 .NET Framework 4.8 WPF 使用 |
+| `AppFoundation.Hosting` | `netstandard2.0` | 通用 `IHost` 组合/启动、DI 组合公共部分；不依赖 ASP.NET Core/UI，可供 .NET 10 设备程序和 net48 单机 WPF 共用 |
+| `AppFoundation.DeviceHosting` | .NET 10 | ASP.NET Core WebAPI/Kestrel 端点映射与设备 HTTP 宿主适配；只编排，不写业务规则、不访问驱动；单机 net48 不使用 |
 | `AppFoundation.Clients.Http` | .NET 10 | 以 HTTP 实现共享应用服务契约，供 Blazor/远程客户端使用；不引用设备驱动 |
 | `AppFoundation.Drivers.*` | 适配宿主/原生 SDK 的要求 | 每协议/厂商/外部系统一个独立驱动项目：PLC、运动、视觉、SQLite、HIVE HTTP 等，各自只做外部适配 |
 | `AppFoundation.UI.Wpf`、`AppFoundation.UI.Avalonia` | `net10.0-windows` / `net10.0` | 设备程序：启动 IHost、同一进程提供 WebAPI、承载本地 HMI；组合具体模块与驱动 |
@@ -88,6 +89,17 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 - 测试使用已确认的 MSTest SDK；核心业务、驱动和 Presentation 要有自动化测试；Windows x64/WPF/真实硬件/SDK 的验收只能在对应环境完成，不能以 Mac 编译替代。
 - GitHub 账户/仓库后续提供；CI 使用 GitHub Actions（macOS + Windows）、锁定还原和验证；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
 - **NuGet 规则继续生效**：已确认的包和新增决定按依赖文档执行；任何新包需确认。已确认的 SQLite/Dapper 等包在当前阶段尚未安装。
+
+## B9 — .NET Framework 4.8 单机 WPF 与客户 UI 复用边界
+
+新增场景：临时接到的单机 WPF 程序使用 .NET Framework 4.8 SDK，并有客户自己的 UI 风格/控件库。本基线的处理是：
+
+- **共享核心完整复用，平台宿主按需替换**：`Business`、`Presentation`、`Hosting`、共享契约以及支持 net48 的驱动/SQLite 持久化可被 net48 WPF 引用；`DeviceHosting`（.NET 10 WebAPI）、`Clients.Http`、`UI.Avalonia`、`UI.Wpf`（.NET 10 参考宿主）、`UI.Blazor` 不参与 net48 单机复用。不能要求 .NET 10-only WebAPI/Blazor 在 net48 中运行。
+- **拆分 Hosting**：`AppFoundation.Hosting` 为 netstandard2.0 可复用通用主机；`AppFoundation.DeviceHosting` 为 .NET 10 WebAPI 专用。单机 WPF 可用 `Hosting` 初始化 IHost，但不启动 WebAPI。
+- 单机 WPF 若使用 IHost，需要新增 `Microsoft.Extensions.Hosting` 10.0.16 及 Microsoft.Extensions.* 传递依赖（D19，待确认）；其 `net462`/`netstandard2.0` 资产支持 net48。
+- **客户 UI 风格/控件库只在客户 WPF UI 项目/程序集**；Business、Presentation、Hosting、Drivers、DeviceHosting 不得引用任何 WPF 控件库或客户命名空间。Presentation 不写 WPF 控件/样式/主题；客户 UI 只绑定共享 ViewModel 与调用共享服务。
+- 任何模块的职责越界由项目引用和后续架构测试强制：Business 不引用 UI/Driver/ASP.NET Core；Presentation 不引用 WPF/Avalonia/Blazor/Driver/SQL/HTTP 实现；Drivers 不引用 UI/Presentation/其他驱动；Hosting 不引用 ASP.NET Core/UI；WebAPI/客户端只做传输适配。
+- 详细目标框架、各模块禁止引用和建议架构图见[单机 .NET Framework 4.8 WPF 与模块复用边界](single-machine-portability.md)。
 
 ## 不在本次基础架构确认中
 

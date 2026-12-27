@@ -27,6 +27,8 @@
 
 - `AppFoundation.Business`：业务模型、规则、用例服务、驱动端口。无 UI、无驱动实现引用；除 DI 注册抽象外尽量只依赖 BCL。
 - `AppFoundation.Presentation`：共享 ViewModel、命令、状态、校验与 ViewModel 注册。可引用 Business、CommunityToolkit.Mvvm、DI 抽象。
+- `AppFoundation.Hosting`：`netstandard2.0` 的通用 IHost/DI 启动组合，不依赖 ASP.NET Core 或任何 UI；`AppFoundation.DeviceHosting` 才是 .NET 10 的 WebAPI 宿主适配。
+- `AppFoundation.Clients.Http`：通过 HTTP 实现共享服务契约，供 Blazor/远程客户端；不属于 .NET Framework 4.8 单机程序。
 - `AppFoundation.Drivers.*`：实现 Business 定义的端口。可引用 Business 与 BCL；不引用 Presentation、UI 或其他驱动。
 - `AppFoundation.UI.*`：原生 View、平台启动、组合根和该 UI 自己的注册。只有组合根和必要启动代码可以引用具体业务/驱动扩展；View/ViewModel 不能直接看到驱动。
 - `tests/*`：自动化测试和测试用假实现；不为生产代码反向依赖测试项目。
@@ -48,6 +50,7 @@
 - 面向全球的基础原则文档 [Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md) 以及公开文档以英文为权威版本；内部架构/决策/交接文档暂可用中文。C# 标识符、公开 API 名与资源键用英文；简短注释可使用中文。用户可见文案放在可本地化边界后，不把语言写进业务逻辑或驱动；正式声称支持某 locale 前必须实际验证核心流程。
 - 不修改 `bin/`、`obj/` 或其他生成物；不把临时脚本留在生产项目中。
 - 不创建无必要的空抽象、通用基类、Helper/Common 项目或只转发调用的层。新增抽象必须服务于真实的可替换边界或测试。
+- **单机 .NET Framework 4.8 WPF 需复用共享核心**：`Business`、`Presentation`、`Hosting` 保持 `netstandard2.0`，不得引用 WPF/Avalonia/Blazor、ASP.NET Core 或具体驱动；客户 UI 风格/控件库只能被客户 WPF UI 项目引用，共享核心不得引用它。不能把 .NET 10-only 的 WebAPI/Blazor/Avalonia 宿主说成可被 net48 复用。详见[单机复用边界](docs/single-machine-portability.md)。
 
 ## 代码规范、命名与静态状态
 
@@ -151,7 +154,7 @@
 ### M7 — 保持文档同步更新
 
 - 每次改动即执行；每月做一次全量一致性巡检。
-- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[基础架构确认基线](docs/architecture-baseline.md)、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
+- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[基础架构确认基线](docs/architecture-baseline.md)、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)、[单机复用边界](docs/single-machine-portability.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
 - 用户确认状态变化（例如从 Proposed 到 Accepted）要如实记录；不要擅自把未确认的推荐项标成已确认。删除或重命名文件时同步修复全部 Markdown 相对链接与锚点。
 - 月检要对照 .csproj/集中包版本/CI workflow/锁文件与实际行为，找出过时或矛盾的说法，修正文档；无法验证的陈述写明未验证。
 - 完成标准：变更涉及的文档与代码在同一次审查中一致；链接/锚点可解析；没有人会按过时文档做出错误操作。文档未同步的变更不能视为完成。
@@ -174,5 +177,5 @@
 
 ## 文档与事实来源
 
-- 入口：[README](README.md)；确认：[**基础架构确认基线**](docs/architecture-baseline.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；决策台账：[确认清单](docs/confirmation-checklist.md)。
+- 入口：[README](README.md)；确认：[**基础架构确认基线**](docs/architecture-baseline.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)、[单机复用边界](docs/single-machine-portability.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；决策台账：[确认清单](docs/confirmation-checklist.md)。
 - 实现前以仓库当前内容和实际工具输出为准，不凭旧记忆断言版本、路径或已安装状态。无法核实时明确写出未核实。
