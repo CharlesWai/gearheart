@@ -1,0 +1,12 @@
+{
+  "solution": {
+    "path": "AppFoundation.slnx",
+    "projects": [
+      "src/AppFoundation.Business/AppFoundation.Business.csproj",
+      "src/AppFoundation.Drivers.SystemInfo/AppFoundation.Drivers.SystemInfo.csproj",
+      "src/AppFoundation.Hosting/AppFoundation.Hosting.csproj",
+      "src/AppFoundation.Presentation/AppFoundation.Presentation.csproj",
+      "tests/AppFoundation.Presentation.Tests/AppFoundation.Presentation.Tests.csproj"
+    ]
+  }
+}
