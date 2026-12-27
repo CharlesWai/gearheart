@@ -53,9 +53,11 @@ Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standal
 - CI 未连接真实 PLC、运动、视觉、HIVE 或客户网络；只验证当前源码、组件与测试。
 - 没有第三方 Marketplace action、覆盖率/截图对比/UI 自动化包。
 
-## 5. 后续 CD（仍后置）
+## 5. 后续 CD（目标已收到，发布流程待确认）
 
-届时单独确认：交付物（WPF 安装包/Blazor 包/服务）、触发条件（标签/手工审批/合并）、Environments 与密钥、签名/版本策略、回滚与制品保留。当前不创建部署 workflow，也不向任何环境发布。
+用户已给出目标平台：Avalonia **macOS ARM**、WPF .NET 10 **Windows 10+**、WPF .NET Framework 4.8 **Windows 7+**、Blazor Web **Docker/Linux/Windows**。目标矩阵、OS 支持边界、拟议发布方式及待确认项见 [CD 目标平台与发布矩阵](cd-targets.md)。
+
+当前仍没有实际部署 workflow：待确认发布位置（GitHub Releases/GHCR/内网）、触发方式、签名/安装器、Blazor 容器模式和 Windows 10 build 等后再落地。不做未经确认的发布。
 
 ## 6. 离线开发
 

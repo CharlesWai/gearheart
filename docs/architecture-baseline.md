@@ -15,6 +15,7 @@
 - **常规三宿主设备程序、WebAPI、Blazor 与测试使用 .NET 10 LTS**；`Business`、共享 `Presentation` 与通用 Hosting 保留 `netstandard2.0`，只使用该目标可用的 BCL API。另支持 **.NET Framework 4.8 单机 WPF profile**（见 B9）。
 - **我们的 WPF 设备程序**目标 `net10.0-windows`，**Avalonia** 目标 `net10.0`，**Blazor Web App** 使用 Interactive Server；macOS 可开发和验证 Avalonia/Blazor，WPF 运行验收仅在 Windows 上做。客户 WPF 4.8 单机程序的目标与边界见 B9。
 - 真实设备程序运行在 **Windows x64**，通过**原生 x64 P/Invoke**调用厂商 SDK；不再使用旧 `.NET Framework` 托管 SDK 适配子进程。驱动/互操作项目目标随宿主与 SDK 需求决定，不强制 `netstandard2.0`；Mac 不加载 Windows 原生 DLL。
+- 部署目标：Avalonia UI 为 macOS ARM；WPF .NET 10 为 Windows 10+；WPF .NET Framework 4.8 为 Windows 7+；Blazor Web 为 Docker/Linux/Windows。详细 OS 支持边界和待确认发布方式见 [CD 目标平台与发布矩阵](cd-targets.md)。
 - 运行时/第三方包升级需得到确认；当前已按授权决定 SQLite + Dapper（见 B6）。
 
 ## B2 — 分层与依赖方向
