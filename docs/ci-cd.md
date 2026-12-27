@@ -2,7 +2,7 @@
 
 - 状态：**Accepted — GitHub Actions CI 已启用并在 macOS/Windows 通过；CD 尚未设计**
 - 日期：2026-12-27
-- 仓库：[CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Private，默认分支 `main`）
+- 仓库：[CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Public，默认分支 `main`）
 - 工作流：[.github/workflows/ci.yml](../.github/workflows/ci.yml)
 
 ## 1. 仓库与访问

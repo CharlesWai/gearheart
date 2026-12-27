@@ -90,7 +90,7 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 
 - 代码约定、单元测试命名（PascalCase + `Test` / 异步 `AsyncTest`）、私有字段 `_camelCase`、简短注释、渐进式文档、固定维护计划与根因模式继续遵守 [AGENTS.md](../AGENTS.md)。
 - 测试使用已确认的 MSTest SDK；核心业务、驱动和 Presentation 要有自动化测试；Windows x64/WPF/真实硬件/SDK 的验收只能在对应环境完成，不能以 Mac 编译替代。
-- 私有 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已接入；GitHub Actions CI（macOS + Windows）已用锁文件还原、构建并通过各 5/5 测试；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
+- 公开 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已接入；GitHub Actions CI（macOS + Windows）已用锁文件还原、构建并通过各 5/5 测试；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
 - **NuGet 规则继续生效**：已确认的包和新增决定按依赖文档执行；任何新包需确认。`Microsoft.Data.Sqlite`/Dapper 已决定但当前切片尚未引用。
 
 ## B9 — .NET Framework 4.8 单机 WPF 与客户 UI 复用边界

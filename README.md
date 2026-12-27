@@ -3,7 +3,7 @@
 [![CI](https://github.com/CharlesWai/gearheart/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CharlesWai/gearheart/actions/workflows/ci.yml)
 
 > **仓库代号：Gearheart（齿轮之心）— 工业现场每一次采集，都汇成这颗可复用的心。**
-> **GitHub：** [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Private）
+> **GitHub：** [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Public）
 > **当前阶段：基础架构已确认（B1–B11）；net48 单机 WPF 验证项目已由 GitHub Actions CI 构建、测试通过。**
 > 本机 macOS 仍无 .NET SDK，未本地构建；WPF 的交互式窗口验收仍需 Windows。
 
@@ -79,7 +79,7 @@ dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Prese
 
 ## 当前已核实
 
-- 已连接到私有 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)，默认分支 `main`，本地 `origin/main` 已跟踪。
+- 已连接到公开 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)，默认分支 `main`，本地 `origin/main` 已跟踪。
 - GitHub Actions CI 已启用并通过：macOS job 构建共享类库并跑测试 5/5 通过；Windows job 构建完整 WPF 单机验证解决方案并跑测试 5/5 通过。
 - macOS 26.5.1、arm64；Git 2.39.5 可用。
 - **本机尚未找到 .NET SDK**：`dotnet` 不在 PATH，常见安装位置也没有；本地还原/构建未执行，CI 已在托管 runner 完成还原/构建/测试。

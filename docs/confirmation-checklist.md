@@ -122,7 +122,7 @@
 
 ### D12 — GitHub CI/CD（CI 已落地）
 
-已落地：私有仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已创建，`.github/workflows/ci.yml` 在 `push`/`pull_request`/`workflow_dispatch` 上运行 macOS 与 Windows 两个 job：按 `global.json` 安装 .NET SDK、按 `packages.lock.json` 以 locked 模式还原、构建并测试（Windows 包含 WPF 构建；macOS 使用 `AppFoundation.macOS.slnf`）。只使用 GitHub 官方基础 Action，并固定在确切的 commit。CI 可以使用 nuget.org 还原已锁定的包；本地离线开发仍待 D7 选择本地源。
+已落地：公开仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已创建，`.github/workflows/ci.yml` 在 `push`/`pull_request`/`workflow_dispatch` 上运行 macOS 与 Windows 两个 job：按 `global.json` 安装 .NET SDK、按 `packages.lock.json` 以 locked 模式还原、构建并测试（Windows 包含 WPF 构建；macOS 使用 `AppFoundation.macOS.slnf`）。只使用 GitHub 官方基础 Action，并固定在确切的 commit。CI 可以使用 nuget.org 还原已锁定的包；本地离线开发仍待 D7 选择本地源。
 
 CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazor 服务等）明确后再确认发布步骤、环境密钥、签名与回滚。真正操作前由你提供仓库地址/名称；不要把密码、PAT 或私钥发到对话或提交里。
 
