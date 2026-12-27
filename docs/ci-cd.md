@@ -1,6 +1,6 @@
-# GitHub CI/CD 基线（CI 已落地，CD 后置）
+# GitHub CI/CD 基线（CI 已落地；CD 目标已定，release workflow 待实现）
 
-- 状态：**Accepted — GitHub Actions CI 已启用并在 macOS/Windows 通过；CD 尚未设计**
+- 状态：**Accepted — GitHub Actions CI 已启用并在 macOS/Windows 通过；CD 目标与发布策略已确认，尚未创建 release workflow**
 - 日期：2026-12-27
 - 仓库：[CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Public，默认分支 `main`）
 - 工作流：[.github/workflows/ci.yml](../.github/workflows/ci.yml)
@@ -19,6 +19,8 @@
 触发：`push` 到 `main`、`pull_request`、`workflow_dispatch`；concurrency 取消同 ref 的旧运行；顶层权限 `contents: read`。每次 checkout 设置 `persist-credentials: false`。两个 job 均按 `global.json`（SDK `10.0.100`，`rollForward: latestFeature`）运行 `actions/setup-dotnet`。
 
 ### macOS
+
+当前 `runs-on: macos-15-intel`（x64）。GitHub 的 macOS arm64 托管 runner 在 2026-12-27/28 多次 15 分钟仍无法分配到机器；本 job 只验证与架构无关的 `netstandard2.0` 共享库，因此改用可用的 Intel runner。Avalonia 的 `osx-arm64` 发布任务仍需在 arm64 runner（或等效 Apple Silicon 构建环境）验证。
 
 1. `dotnet restore AppFoundation.macOS.slnf --locked-mode`
 2. `dotnet build AppFoundation.macOS.slnf -c Release --no-restore`
@@ -44,6 +46,7 @@ Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standal
   - Restore 在锁定模式下成功；未出现被提升为错误的警告。
 - 删除首次 bootstrap 条件并统一 locked-mode 后，[run 52066845723](https://github.com/CharlesWai/gearheart/actions/runs/52066845723)（commit `2684277`）再次成功：macOS 13s、Windows 1m6s，两个 job 各 **5/5** 测试通过。
 - 首次运行（`53fd944`，run `52065925330`）在 restore/build 成功后，于 test 步骤失败：`.NET 10 SDK` 的 VSTest 目标不再支持 Microsoft.Testing.Platform。已通过 `global.json` 的 MTP runner 设置和 `dotnet test --project` 修复，并重新运行成功。
+- 仅文档的 `d649d50` 和 `23c3150` 运行遇到 GitHub macOS arm64 托管 runner 容量不足（15 分钟仍未分配到机器，job 被取消），不是代码失败；工作流随后切换为 `macos-15-intel`。
 - GitHub 托管 Windows runner 只证明 WPF **可构建、自动化测试可通过**；没有启动交互式 WPF 窗口做人工验收。该验收仍需 Windows 交互环境。
 
 ## 4. 当前未包含的边界

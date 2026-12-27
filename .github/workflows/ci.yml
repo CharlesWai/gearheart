@@ -21,7 +21,10 @@ env:
 jobs:
   macos:
     name: macOS shared libraries and tests
-    runs-on: macos-latest
+    # GitHub-hosted arm64 macOS runners have been repeatedly unavailable; this job only
+    # validates architecture-neutral netstandard libraries. The Avalonia osx-arm64
+    # release job will use an arm64 runner when that project exists.
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
