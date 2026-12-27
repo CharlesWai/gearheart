@@ -1,6 +1,6 @@
 # 依赖与离线基线
 
-- 状态：**Accepted in part — 已按 D16/D17/D19 等在 `Directory.Packages.props` 写入已决定的版本并创建 `PackageReference`；尚未执行 restore/安装；未批准包仍不在基线**
+- 状态：**Accepted in part — D16/D17/D19 等已决定；GitHub Actions 已按锁文件在 Windows/macOS 成功 restore，7 个 `packages.lock.json` 已提交。本机 Mac 仍无 .NET SDK，未本地还原；未批准包仍不在基线**
 - 日期：2026-12-26
 - 版本来源：当日直接查询 nuget.org 的包版本索引；实际还原后以 `packages.lock.json` 为准
 
@@ -81,7 +81,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 - 已知传递包：`Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 及 bundle 解析出的原生库/平台包；完整闭包以实际还原后的 lock 文件为准。
 - `Microsoft.Data.Sqlite` 与 `Microsoft.Data.Sqlite.Core` 为 MIT；`SQLitePCLRaw.*` 为 Apache-2.0；`Dapper` 2.1.100 为 Apache-2.0，其 `net10.0` 资产没有额外 NuGet 依赖（已查 nuspec）。
-- 这些包已由用户授权 D16/D17 决定，但当前尚未安装、未还原；整体架构确认前不开始源码。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
+- 这些包已按 D16/D17 决定并在 `Directory.Packages.props` 登记版本；当前验证切片尚未引用它们，因此尚未进入当前 `packages.lock.json`，也尚未本地安装。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
 
 ### SQLite 访问方式（D17，已决定：Dapper）
 
@@ -94,9 +94,9 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 | `Microsoft.Extensions.Hosting` | 10.0.16 | 单机 net48 WPF 引用的共享 `AppFoundation.Hosting`，也供 .NET 10 设备程序使用 | 通用 `IHost`、DI/配置/日志/后台服务宿主；包内有 `net462` 与 `netstandard2.0` 资产 |
 
 - 已核实 `Microsoft.Extensions.Hosting` 10.0.16 的 `net462`/`netstandard2.0` 资产存在；`net48` 可作为 net462 资产消费者。
-- 它会带来 `Microsoft.Extensions.Configuration.*`、`Microsoft.Extensions.Logging.*`、`Microsoft.Extensions.FileProviders.*`、`Microsoft.Extensions.Options` 等大量传递包；完整闭包以首次还原后的 `packages.lock.json` 为准，未确认前不安装。
+- 它会带来 `Microsoft.Extensions.Configuration.*`、`Microsoft.Extensions.Logging.*`、`Microsoft.Extensions.FileProviders.*`、`Microsoft.Extensions.Options` 等大量传递包；实际 CI 还原的完整闭包已记录在 `src/AppFoundation.Hosting/packages.lock.json`（以及使用 Hosting 的其他项目锁文件）中。
 - 单机 net48 WPF 不需要 ASP.NET Core WebAPI；`Microsoft.AspNetCore.App` 的 .NET 10 共享框架不能用于 net48。通用 `Hosting` 与 .NET 10 `DeviceHosting` 必须分开。
-- D19 只解决共享通用主机依赖；是否会新增其他 .NET Framework 兼容包，按实际项目需要另行确认。用户已要求单机 net48 WPF 使用 `IHost`，D19 据此确认；当前尚未还原/安装。
+- D19 只解决共享通用主机依赖；是否会新增其他 .NET Framework 兼容包，按实际项目需要另行确认。用户已要求单机 net48 WPF 使用 `IHost`，D19 据此确认；GitHub Actions 已在 Windows job 用 locked 模式还原并构建通过，本机尚未安装。
 
 ## 3. 传递依赖与许可
 
@@ -109,7 +109,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 获批后的基线约定：
 
-- `global.json`：固定 `.NET 10` 的 SDK 版本与 `rollForward` 策略；当前机器还没有 SDK，确切版本在安装后写入，不凭记忆填写。
+- `global.json`：已固定 `.NET 10` SDK `10.0.100` 与 `rollForward: latestFeature`，并设置 `test.runner: Microsoft.Testing.Platform`；CI 按此安装 SDK。当前 Mac 本机仍没有 SDK。
 - `Directory.Packages.props`：启用 Central Package Management，集中管理下表与后续获批包的版本。
 - `Directory.Build.props`：第一轮验证切片中 `Business`/`Presentation`/验证用 `Drivers.*` 为 `netstandard2.0`，UI/测试为 .NET 10 对应目标；真实设备程序按 D14 的 P/Invoke 方向，驱动封装目标由宿主/互操作需求决定。启用 nullable、implicit usings、确定性构建；统一语言版本，默认把警告视为错误；使用 SDK 自带分析器，不添加 Analyzer 包。
 - `packages.lock.json`：每个可还原项目提交锁文件；离线或复现构建使用 locked mode，防止静默解析到新版本。
@@ -146,7 +146,7 @@ Git 跟踪源码、文档、集中版本和 `packages.lock.json`；首次在线�
 - 优点：零额外工作。
 - 代价：换机器、清理缓存或“从干净目录离线还原”不能保证；不推荐作为基线。
 
-无论选 A/B/C，`.NET SDK` 本身都不是 NuGet 包，必须已安装或另行携带安装介质。当前机器还没有 SDK；获批后会安装官方 .NET 10 SDK for osx-arm64，并把版本写入 `global.json`。如果需要连未装 SDK 的气隙机器也从零离线构建，请说明，我会把 SDK 介质与校验值也列入交付清单。
+无论选 A/B/C，`.NET SDK` 本身都不是 NuGet 包，必须已安装或另行携带安装介质。CI 已按 `global.json` 使用 .NET 10 SDK；当前本机 Mac 还没有 SDK，离线车间仍需准备 SDK、.NET Framework 4.8 目标包和 NuGet 离线归档。如果需要连未装 SDK 的气隙机器也从零离线构建，请说明，我会把 SDK 介质与校验值也列入交付清单。
 
 ## 6. 本次没有打算引入的项
 

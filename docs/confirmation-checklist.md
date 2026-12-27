@@ -120,13 +120,13 @@
 
 验收以[框架蓝图第 9 节](framework-blueprint.md#9-测试与验收)的场景为准；每次只提交真实运行过的结果，无法验证的项明确列出。
 
-### D12 — GitHub CI/CD（账户稍后提供）
+### D12 — GitHub CI/CD（CI 已落地）
 
-推荐接受：收到 GitHub 账户/仓库后添加 remote，并使用 GitHub Actions。首轮 CI 在 `push`/`pull_request` 上运行 macOS 与 Windows 两个 job：按 `global.json` 安装 .NET SDK、按锁定文件还原、构建并测试（Windows job 包含 WPF 的构建与自动化测试，macOS 使用不含 WPF 的筛选器）。CI 可以使用 nuget.org 还原已锁定的包；本地离线开发仍使用 D7 选择的本地源。只使用 GitHub 官方维护的基础 Action。
+已落地：私有仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已创建，`.github/workflows/ci.yml` 在 `push`/`pull_request`/`workflow_dispatch` 上运行 macOS 与 Windows 两个 job：按 `global.json` 安装 .NET SDK、按 `packages.lock.json` 以 locked 模式还原、构建并测试（Windows 包含 WPF 构建；macOS 使用 `AppFoundation.macOS.slnf`）。只使用 GitHub 官方基础 Action，并固定在确切的 commit。CI 可以使用 nuget.org 还原已锁定的包；本地离线开发仍待 D7 选择本地源。
 
 CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazor 服务等）明确后再确认发布步骤、环境密钥、签名与回滚。真正操作前由你提供仓库地址/名称；不要把密码、PAT 或私钥发到对话或提交里。
 
-详见 [CI/CD 基线](ci-cd.md)。
+实际结果：run 52066248976 在 macOS 与 Windows 均通过构建和 5/5 测试；详见 [CI/CD 基线](ci-cd.md)。
 
 ### D13 — Product, Design, and Security Principles
 

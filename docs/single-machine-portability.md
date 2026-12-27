@@ -101,4 +101,4 @@
 - `AppFoundation.UI.Wpf.Standalone`：net48 单机 WPF 启动项目，引用控件库并在本项目 `Theme` 中做二次样式封装；
 - 共享 `AppFoundation.Business`、`AppFoundation.Presentation`、`AppFoundation.Hosting` 及 `AppFoundation.Drivers.SystemInfo` 被该 net48 项目按原目标框架引用。
 
-Windows 构建/运行验收步骤见仓库 [README](../README.md) 的“单机 WPF 验证项目”章节；当前环境为 macOS 且未安装 .NET SDK，尚未实际构建/运行。
+Windows 构建/运行验收步骤见仓库 [README](../README.md) 的“单机 WPF 验证项目”章节；GitHub Actions 已在 Windows 构建 WPF 单机验证项目并通过测试；交互式窗口运行验收仍需 Windows 手工完成。

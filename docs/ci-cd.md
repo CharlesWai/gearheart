@@ -1,72 +1,61 @@
-# GitHub CI/CD 基线（待确认）
+# GitHub CI/CD 基线（CI 已落地，CD 后置）
 
-- 状态：**Proposed — GitHub 账户/仓库尚未提供；当前没有 remote、没有 Actions workflow**
-- 日期：2026-12-26
-- 适用范围：拿到 GitHub 仓库后的持续集成与后续持续交付
+- 状态：**Accepted — GitHub Actions CI 已启用并在 macOS/Windows 通过；CD 尚未设计**
+- 日期：2026-12-27
+- 仓库：[CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Private，默认分支 `main`）
+- 工作流：[.github/workflows/ci.yml](../.github/workflows/ci.yml)
 
-## 1. 已确定的方向与边界
+## 1. 仓库与访问
 
-- 使用 **GitHub Actions** 做 CI/CD，仓库由你在架构确认后提供。
-- CI 必须覆盖：macOS 上构建/测试 Avalonia、Blazor 与全部基础类库；Windows 上构建 WPF 并运行测试。后端基础类库在两边都应可构建。
-- 恢复 NuGet 包时使用 `packages.lock.json` 的 locked mode，SDK 使用仓库 `global.json` 固定的版本；不在 CI 里临时安装或升级包。
-- CI 可以联网从 nuget.org 还原已确认的包；本地离线开发使用[依赖与离线基线](dependencies.md)中选定的本地源。两条路径必须由同一份集中版本和锁文件保持一致。
-- CI 只使用 GitHub 官方维护的基础 Action（如 `actions/checkout`、`actions/setup-dotnet`），不引入第三方 Marketplace Action；Action 引用固定在经审查的不可变提交/精确版本上，不随浮动标签自动变化；`GITHUB_TOKEN` 默认只读。
-- **CD 的具体部署目标与步骤等真实业务介绍后再设计**：目前不知道要发布的是桌面安装包、Blazor 服务、内部工具还是其他形态，不能先虚构发布流程、服务器或密钥。
-- 只需提供 GitHub 仓库地址/名称与需要的分支；**不要把 GitHub 密码、PAT 或私钥发在对话或提交进仓库**。如需推送，使用本机已有的 GitHub 登录方式或你认可的安全凭证流程。
+- 代号 **Gearheart（齿轮之心）**，仓库名 `gearheart`；GitHub 所有者 `CharlesWai`。
+- 由用户通过 GitHub 官方设备登录授权 `gh` CLI 创建并推送；没有把密码、PAT、token 或私钥写入仓库。
+- `origin` 为 `https://github.com/CharlesWai/gearheart.git`，`main` 跟踪 `origin/main`。
+- GitHub Actions 已启用；当前只使用 GitHub 官方 action，并固定在下列 commit：
+  - `actions/checkout` — `3d3c42e5aac5ba805825da76410c181273ba90b1`（v7.0.1）
+  - `actions/setup-dotnet` — `0f4a354dd5547a28c70b7853dbd95d5b67886e73`（v6.1.0）
 
-## 2. 首轮 CI 计划（拿到仓库后落地）
+## 2. 实际工作流
 
-计划新增 `.github/workflows/ci.yml`，触发条件为 `push` 与 `pull_request`；同一分支的新运行取消旧运行。
+触发：`push` 到 `main`、`pull_request`、`workflow_dispatch`；concurrency 取消同 ref 的旧运行；顶层权限 `contents: read`。每次 checkout 设置 `persist-credentials: false`。两个 job 均按 `global.json`（SDK `10.0.100`，`rollForward: latestFeature`）运行 `actions/setup-dotnet`。
 
-### macOS job
+### macOS
 
-- 使用 GitHub 托管的 macOS runner，检出仓库；
-- 按 `global.json` 安装/选择 .NET 10 SDK；
-- 以 locked mode 恢复包；
-- 构建 `AppFoundation.macOS.slnf`（不含 WPF），运行全部测试；
-- 确认构建后锁文件没有被静默改写。
+1. `dotnet restore AppFoundation.macOS.slnf --locked-mode`
+2. `dotnet build AppFoundation.macOS.slnf -c Release --no-restore`
+3. `dotnet test --project tests/AppFoundation.Presentation.Tests/AppFoundation.Presentation.Tests.csproj -c Release --no-build`
 
-### Windows job
+`AppFoundation.macOS.slnf` 只包含 Business、Drivers.SystemInfo、Hosting、Presentation 和测试；WPF/net48 相关项目不在 macOS 构建范围。
 
-- 使用 GitHub 托管的 Windows runner，检出仓库；
-- 按 `global.json` 安装/选择 .NET 10 SDK；
-- 以 locked mode 恢复完整解决方案的包；
-- 构建包含 WPF 的完整解决方案，运行全部测试；
-- 同样确认锁文件没有被静默改写。
+### Windows
 
-CI 的通过标准是 **0 错误、0 被提升为错误的警告、全部已添加测试通过**。未实际执行过的检查不会写成通过。
+1. `dotnet restore AppFoundation.slnx --locked-mode`
+2. `dotnet build AppFoundation.slnx -c Release --no-restore`
+3. `dotnet test --project tests/AppFoundation.Presentation.Tests/AppFoundation.Presentation.Tests.csproj -c Release --no-build`
 
-### 暂不在托管 CI 中承诺的事
+Windows job 构建完整解决方案（包括 WPF Controls 与 net48 WPF Standalone）。NuGet 还原使用已提交的 7 个 `packages.lock.json`；`RestorePackagesWithLockFile=true` 在 `Directory.Build.props` 中开启，`--locked-mode` 防止 CI 静默改写依赖。
 
-- GitHub 托管 Windows runner 可以证明 WPF **能构建、相关测试能通过**，但不能自动等价于交互式桌面体验验收。WPF 的真实窗口操作仍需 Windows 上的手工验证，或以后提供可交互的自托管 Windows runner 并另行确认 UI 自动化方案。
-- 不在 CI 中启动需要图形会话的 Avalonia/Blazor 手工冒烟；macOS 上的实际界面验证仍按[框架蓝图](framework-blueprint.md#9-测试与验收)的验收场景执行。
-- 不把第三方代码覆盖率、截图对比或浏览器自动化包作为 CI 基线；如要加入，先确认依赖和离线影响。
+测试使用 Microsoft.Testing.Platform 模式：`global.json` 设置 `test.runner = Microsoft.Testing.Platform`，命令使用 `dotnet test --project ...`（`.NET 10 SDK` 不再接受旧的 VSTest 目标）。这不是新增包，MSTest.Sdk 仍为 4.5.3。
 
-## 3. 后续 CD（真实业务与部署目标明确后）
+## 3. 已运行结果
 
-届时单独确认：
+- **成功运行：** [run 52066248976](https://github.com/CharlesWai/gearheart/actions/runs/52066248976)（commit `232c23e`）
+  - macOS：构建成功，测试 **5/5 通过**（17s）。
+  - Windows：完整解决方案构建成功，测试 **5/5 通过**（1m8s）。
+  - Restore 在锁定模式下成功；未出现被提升为错误的警告。
+- 首次运行（`53fd944`，run `52065925330`）在 restore/build 成功后，于 test 步骤失败：`.NET 10 SDK` 的 VSTest 目标不再支持 Microsoft.Testing.Platform。已通过 `global.json` 的 MTP runner 设置和 `dotnet test --project` 修复，并重新运行成功。
+- GitHub 托管 Windows runner 只证明 WPF **可构建、自动化测试可通过**；没有启动交互式 WPF 窗口做人工验收。该验收仍需 Windows 交互环境。
 
-- 交付物：例如 macOS `.app`/安装包、Windows 安装程序、Blazor 部署包或容器，哪一种真正需要；
-- 发布触发：标签、手工审批还是合并到指定分支；
-- 环境与密钥：GitHub Environments、OIDC 或受控 Secrets；
-- 签名/公证/证书与版本号策略；
-- 回滚与制品保留期限。
+## 4. 当前未包含的边界
 
-在这些内容确认前，不创建部署 workflow，不向任何服务器或商店发布。
+- 未设置 branch protection / required status checks；这需要仓库管理员在 GitHub 设置中确认。
+- 未创建 CD workflow、部署环境、密钥、签名或发布步骤；真实部署目标出现后再设计。
+- CI 未连接真实 PLC、运动、视觉、HIVE 或客户网络；只验证当前源码、组件与测试。
+- 没有第三方 Marketplace action、覆盖率/截图对比/UI 自动化包。
 
-## 4. 离线 CI（仅在需要时）
+## 5. 后续 CD（仍后置）
 
-如果最终要求 CI runner 也完全断网：
+届时单独确认：交付物（WPF 安装包/Blazor 包/服务）、触发条件（标签/手工审批/合并）、Environments 与密钥、签名/版本策略、回滚与制品保留。当前不创建部署 workflow，也不向任何环境发布。
 
-- 需要带本地 NuGet 源和固定 SDK 的自托管 runner；
-- 需要提前把离线包归档同步到 runner，并校验哈希；
-- 这会影响 runner 的维护与安全边界，另行确认。
+## 6. 离线开发
 
-首轮默认方案是“开发离线可复现、GitHub 托管 CI 在线还原已锁定的包”。
-
-## 5. 接收到 GitHub 仓库后的步骤
-
-1. 核对仓库地址、分支和可见性，添加本地 remote；
-2. 按[确认清单](confirmation-checklist.md)的结论落地源码与 CI workflow；
-3. 在首次 push / PR 上实际观察 macOS 与 Windows 两个 job，记录结果；
-4. 若仓库权限允许，和你在 GitHub 上确认是否将这两个 job 设为必需检查；不擅自修改仓库权限。
+GitHub 托管 CI 走 nuget.org 还原已锁定版本的包。车间离线交付仍按[依赖与离线基线](dependencies.md)选择的方案另行准备 SDK/目标包和 NuGet 离线归档；不能把 GitHub 上的 CI 结果当作离线机器已经可构建。

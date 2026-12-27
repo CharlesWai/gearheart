@@ -1,7 +1,11 @@
 # AppFoundation
 
-> **当前阶段：基础架构已确认（B1–B11），正在落地 .NET Framework 4.8 单机 WPF 现场验证项目。**
-> 已创建最小共享骨架和 net48 WPF 验证源码；当前 macOS 未安装 .NET SDK，**尚未完成还原、构建或运行验收**。未安装 NuGet 包、DSH 插件或 MCP，也未配置远程仓库。
+[![CI](https://github.com/CharlesWai/gearheart/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CharlesWai/gearheart/actions/workflows/ci.yml)
+
+> **仓库代号：Gearheart（齿轮之心）— 工业现场每一次采集，都汇成这颗可复用的心。**
+> **GitHub：** [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)（Private）
+> **当前阶段：基础架构已确认（B1–B11）；net48 单机 WPF 验证项目已由 GitHub Actions CI 构建、测试通过。**
+> 本机 macOS 仍无 .NET SDK，未本地构建；WPF 的交互式窗口验收仍需 Windows。
 
 `AppFoundation` 是当前使用的工作名，用作解决方案、项目与命名空间前缀；如果已有正式名称，在开工前替换即可。
 
@@ -19,7 +23,7 @@
 
 这是面向全球的框架：产品、设计与安全三份基础原则文档以英文为权威版本，用户可见界面遵循可本地化与无障碍设计原则。
 
-GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后使用 GitHub Actions；在真实业务与部署目标明确前，不虚构发布步骤。详见 [CI/CD 基线](docs/ci-cd.md)。
+GitHub 仓库已接入并启用 Actions：首次验证运行在 Windows 与 macOS 均完成构建和测试。CD 仍等真实业务与部署目标明确后再设计；详见 [CI/CD 基线](docs/ci-cd.md)。
 
 已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉，业务核心是**工业数据采集**；设备程序还内置 HMI。已明确每设备一个由 **WPF 或 Avalonia 启动的 IHost 通用主机设备程序**，同一进程承载业务、驱动和 WebAPI，Blazor 通过该 WebAPI 访问。已确认：窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过**原生 x64 P/Invoke**接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。Mac 用于开发且未来可能有 macOS 客户端。架构与模块边界已按[基础架构确认基线](docs/architecture-baseline.md)确认；并发命令语义、认证/授权、实时/安全边界与生产网络仍在进入相应业务前按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认。
 
@@ -41,13 +45,13 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 
 ```powershell
 # 在仓库根目录执行
-dotnet restore AppFoundation.slnx
+dotnet restore AppFoundation.slnx --locked-mode
 dotnet build AppFoundation.slnx -c Debug
 dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Tests.csproj -c Debug
 .\src\AppFoundation.UI.Wpf.Standalone\bin\Debug\net48\AppFoundation.UI.Wpf.Standalone.exe
 ```
 
-验证内容包括：WPF/IHost 启动、DI 组合、ViewModel 加载系统信息、刷新/错误/忙碌状态、控件库与应用主题的边界、English/简体中文无重启即时切换、窗口关闭时停止 IHost。**当前机器无 .NET SDK，且 WPF 只能在 Windows 构建/验收；以上命令尚未执行。**
+验证内容包括：WPF/IHost 启动、DI 组合、ViewModel 加载系统信息、刷新/错误/忙碌状态、控件库与应用主题的边界、English/简体中文无重启即时切换、窗口关闭时停止 IHost。**GitHub Actions 已在 macOS 与 Windows 通过 restore/build/test（各 5/5 测试通过）；本机 Mac 仍无 SDK，未在本地运行这些命令，WPF 交互式窗口仍需 Windows 验收。**
 
 ## 先读什么
 
@@ -70,15 +74,15 @@ dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Prese
 | [仓库目录布局与离线维护](docs/repository-layout.md) | 物理项目目录、相对路径、生成物/离线包位置与离线交付前置 |
 | [依赖与离线基线](docs/dependencies.md) | 已决定与待确认的 NuGet 包、版本、用途与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
-| [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |
+| [CI/CD 基线](docs/ci-cd.md) | GitHub Actions macOS/Windows CI 已通过；构建、测试、锁文件与 CD 延后边界 |
 | [AGENTS.md](AGENTS.md) | 给后续编码 Agent 的仓库级硬性规则、固定维护计划（M1–M7）、思考模式及文档/测试/注释规范 |
 
 ## 当前已核实
 
-- 工作目录为空目录起步；已初始化本地 Git 仓库，默认分支 `main`，未配置远程仓库。
-- GitHub 账户与远程仓库尚未提供；因此还没有添加 remote、推送或 GitHub Actions workflow。
+- 已连接到私有 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)，默认分支 `main`，本地 `origin/main` 已跟踪。
+- GitHub Actions CI 已启用并通过：macOS job 构建共享类库并跑测试 5/5 通过；Windows job 构建完整 WPF 单机验证解决方案并跑测试 5/5 通过。
 - macOS 26.5.1、arm64；Git 2.39.5 可用。
-- **本机尚未找到 .NET SDK**：`dotnet` 不在 PATH，常见安装位置也没有。当前源码尚未还原/构建；需要在 Windows 上安装官方 .NET 10 SDK 与 .NET Framework 4.8 目标包后验收。
+- **本机尚未找到 .NET SDK**：`dotnet` 不在 PATH，常见安装位置也没有；本地还原/构建未执行，CI 已在托管 runner 完成还原/构建/测试。
 - DSH 当前运行版本为 `0.3.0-rc.5`，Desktop profile 为 `desktop`。
 - 当前会话没有连接任何 MCP server，也没有可用的 C# LSP 工具；内置的文件、搜索、终端、测试与桌面观察工具足够推进第一阶段。
 - 已核对所选依赖包内可用的目标资产：`CommunityToolkit.Mvvm` 8.4.2 与 `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.16 都提供 `netstandard2.0`；启用基础类库的 `netstandard2.0` 目标会带来额外的 Microsoft 兼容性传递包，已记录在依赖文档中。
@@ -87,7 +91,7 @@ dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Prese
 
 [基础架构与主要模块确认基线](docs/architecture-baseline.md) 的 B1–B11 已确认；当前已按 B9/B10 创建 net48 单机 WPF 验证项目与独立控件库。详细[确认清单](docs/confirmation-checklist.md)仍是业务细节台账，其中 D14/D15–D18 的后置项不代表已确认的真实业务实现。
 
-仍保留的边界：未经确认不新增 NuGet 包/工具、不改 DSH profile 或接入 MCP；GitHub 账户/仓库尚未提供，因此没有 remote、推送、Actions workflow 或发布配置。WPF/net48 的真实构建与运行验收只能在 Windows 上做。
+仍保留的边界：未经确认不新增 NuGet 包/工具、不改 DSH profile 或接入 MCP；CD 与发布配置仍未设计，当前只有 CI。Windows WPF 已通过构建与自动化测试，但交互式窗口运行验收仍需 Windows 手工完成。
 
 ## 语言约定（建议）
 

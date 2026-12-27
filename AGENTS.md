@@ -163,8 +163,8 @@
 
 ## Git 与工作流
 
-- 当前是本地 `main` 仓库，未配置 remote。不要擅自添加 remote、推送、改写历史、force-push、提交密钥或本机缓存。
-- 你提供 GitHub 账户/仓库后，remote 与 GitHub Actions 按[CI/CD 基线](docs/ci-cd.md)配置。首轮 CI 包含 macOS 与 Windows 构建/测试；CD 等真实业务和部署目标明确后再设计。不要添加上下文未确认的部署目标或第三方 Actions。
+- 当前私有 GitHub 仓库为 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart)，`origin` 指向它，`main` 跟踪 `origin/main`。不要 force-push、改写已推送历史、提交密钥或本机缓存；推送前先审查 diff 与 CI。
+- `.github/workflows/ci.yml` 已启用 macOS 与 Windows 两个 CI job，按锁文件 locked restore、构建并跑测试。不要删除或绕过 CI，不要无视失败直接推送。CD 等真实业务和部署目标明确后再设计；不要添加上下文未确认的部署目标或第三方 Actions。
 - 使用小而完整的提交；文档用 `docs:`，功能用 `feat:`，测试用 `test:`，修复用 `fix:`，重构/工程维护用 `refactor:`/`chore:`。提交信息可使用英文。
 - 开始任务前检查 `git status`，保留用户已有的改动；不要覆盖或回滚与当前任务无关的修改。
 - 完成后检查 diff，运行受影响的构建和测试；输出中注明实际运行的命令、结果和未验证项。

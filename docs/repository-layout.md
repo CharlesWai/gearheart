@@ -10,6 +10,8 @@
 ```text
 AppFoundation/
 ├─ AppFoundation.slnx              # 解决方案
+├─ AppFoundation.macOS.slnf       # 不含 WPF 的 macOS 构建筛选
+├─ .github/workflows/ci.yml        # GitHub Actions CI
 ├─ Directory.Build.props           # 公共 MSBuild 设置
 ├─ Directory.Packages.props        # 集中 NuGet 版本
 ├─ global.json                     # .NET SDK 与 MSBuild SDK 版本
@@ -51,17 +53,17 @@ bin/  obj/  TestResults/  artifacts/  offline-packages/
 
 **现状（尚未完成离线可用交付）**：
 
-- 当前机器没有 .NET SDK，尚未还原 NuGet 包；
-- 因此 `packages.lock.json` 和各项目 `obj/project.assets.json` 尚未生成；
+- GitHub Actions 已在 macOS/Windows 还原并构建通过；7 个项目的 `packages.lock.json` 已生成、已提交并由 CI 锁定模式验证；
+- 当前 Mac 本机仍没有 .NET SDK，因此没有本地 `obj/` 还原产物；
 - `.gitignore` 已预留 `offline-packages/`，但目录尚未填充 `.nupkg`；
 - .NET 10 SDK、.NET Framework 4.8 目标包/Developer Pack 是工具链安装项，不是 NuGet 包，也不会自动存在于仓库中。
 
 推荐的离线交付流程（D7 推荐方案 B，尚待你最终确认）：
 
-1. 在可联网的 Windows 构建机安装 .NET 10 SDK、.NET Framework 4.8 目标包，运行一次 `dotnet restore AppFoundation.slnx`，生成并提交各项目 `packages.lock.json`。
+1. 可在可联网的 Windows 构建机安装 .NET 10 SDK、.NET Framework 4.8 目标包后运行 `dotnet restore AppFoundation.slnx`。（锁文件生成已完成——见 GitHub Actions 首次运行。）
 2. 把还原所需的 `.nupkg`、许可文件和 SHA-256 清单归档到仓库同级的 `offline-packages/nuget/`；该目录不提交 Git。
 3. 准备 `.NET 10 SDK`、`.NET Framework 4.8 Developer Pack` 与必要的 Windows 安装介质，随离线包一起送入车间。
 4. 将整个仓库（含根目录配置文件）+ 离线包归档复制到离线工位；配置只指向本地源的 `NuGet.config`，用锁定模式还原、构建、测试。
 5. 在干净目录做一次全离线还原验收；WPF 的交互式运行仍需 Windows 验证。
 
-详细包依赖见[依赖与离线基线](dependencies.md)；精确包清单/离线交付方式/GitHub CI 等仍需按依赖确认流程确认。**在完成上述归档前，不能把“复制仓库”当作可离线构建。**
+详细包依赖见[依赖与离线基线](dependencies.md)；当前 CI 已在托管 runner 验证，但离线交付方式 D7 仍待选择。**在完成上述归档前，不能把“复制仓库”当作可离线构建。**

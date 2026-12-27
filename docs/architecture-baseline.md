@@ -90,8 +90,8 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 
 - 代码约定、单元测试命名（PascalCase + `Test` / 异步 `AsyncTest`）、私有字段 `_camelCase`、简短注释、渐进式文档、固定维护计划与根因模式继续遵守 [AGENTS.md](../AGENTS.md)。
 - 测试使用已确认的 MSTest SDK；核心业务、驱动和 Presentation 要有自动化测试；Windows x64/WPF/真实硬件/SDK 的验收只能在对应环境完成，不能以 Mac 编译替代。
-- GitHub 账户/仓库后续提供；CI 使用 GitHub Actions（macOS + Windows）、锁定还原和验证；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
-- **NuGet 规则继续生效**：已确认的包和新增决定按依赖文档执行；任何新包需确认。已确认的 SQLite/Dapper 等包在当前阶段尚未安装。
+- 私有 GitHub 仓库 [CharlesWai/gearheart](https://github.com/CharlesWai/gearheart) 已接入；GitHub Actions CI（macOS + Windows）已用锁文件还原、构建并通过各 5/5 测试；CD 随真实部署目标后置。仍不新增 DSH 插件/MCP。
+- **NuGet 规则继续生效**：已确认的包和新增决定按依赖文档执行；任何新包需确认。`Microsoft.Data.Sqlite`/Dapper 已决定但当前切片尚未引用。
 
 ## B9 — .NET Framework 4.8 单机 WPF 与客户 UI 复用边界
 
@@ -119,7 +119,7 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 - `AppFoundation.Business` 和 `Drivers.*` **不返回最终展示文案**；它们返回错误码、结构化状态或 DTO。原始异常/SDK 诊断信息不得直接作为操作员提示显示，由 ViewModel 映射为本地化文本。
 - WPF/Avalonia 控件类库与其主题**不内含应用/客户专属文案**；使用方通过 Content/Header 等属性传入由资源提供的文案。客户 UI 自己的资源只由客户 UI 项目维护。
 - 本地化不是协议或数据库字段的业务值；不要持久化可翻译文本作为业务标识，不要把界面文案放进 Business 规则或 Driver。
-- 实现已确认并写入源码：`.resx` + `ResourceManager` + 共享 `ILocalizationService`，不新增 i18n 包；中性英语 + `zh-CN` 卫星资源；通过 `INotifyPropertyChanged`/`CultureChanged` 在运行中即时切换语言，无需重启。详见[国际化方案](i18n.md)（D20）；尚未在 Windows 构建验证。
+- 实现已确认并写入源码：`.resx` + `ResourceManager` + 共享 `ILocalizationService`，不新增 i18n 包；中性英语 + `zh-CN` 卫星资源；通过 `INotifyPropertyChanged`/`CultureChanged` 在运行中即时切换语言，无需重启。详见[国际化方案](i18n.md)（D20）；CI 构建与测试已通过，交互式 UI 未验收。
 
 ## 不在本次基础架构确认中
 
@@ -136,7 +136,7 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 
 1. 2026-12-27 本基线 B1–B11 获用户确认，确认清单同步记录；具体业务专题仍后置。
 2. 用户随后要求先落地 B9 的 net48 WPF 单机验证；已创建最小共享 Business/Presentation/Hosting、SystemInfo 驱动、独立 WPF 控件类库和 net48 单机启动项目。
-3. 测试项目为 `tests/AppFoundation.Presentation.Tests`（net10.0/MSTest）；源码尚未在本机还原或构建——当前 macOS 无 .NET SDK，WPF 也需在 Windows 验收。
+3. 测试项目为 `tests/AppFoundation.Presentation.Tests`（net10.0/MSTest）；GitHub Actions run 52066248976 已在 macOS 与 Windows 构建并通过各 5/5 测试（Windows job 含 WPF 构建）。当前本机 macOS 仍无 SDK，WPF 交互式窗口尚未人工验收。
 4. 业务专题、真实驱动和新增包仍未获批；源码阶段不扩展没有真实用例的抽象。
 
 ## 如何确认
