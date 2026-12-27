@@ -4,6 +4,7 @@
 - 日期：2026-12-26
 - 相关文档：[设备程序、旧版 SDK 与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [框架蓝图](framework-blueprint.md) · [Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [确认清单](confirmation-checklist.md)
 - 最新范围补充：设备程序还包含 **HMI 功能**，见 [hmi.md](hmi.md)（D15）。
+- 业务核心进一步明确为**工业数据采集**；采集与 HMI 解耦、SQLite 只保存事务型数据、原始高频历史走独立 `IHistoryStore` 端口的方向见[数据采集架构方向](data-acquisition.md)（D18）。
 
 ## 1. 结论
 

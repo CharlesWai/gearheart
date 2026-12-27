@@ -19,7 +19,7 @@
 
 GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后使用 GitHub Actions；在真实业务与部署目标明确前，不虚构发布步骤。详见 [CI/CD 基线](docs/ci-cd.md)。
 
-已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉；已明确每设备一个由 **WPF 或 Avalonia 启动的 IHost 通用主机设备程序**，同一进程承载业务、驱动和 WebAPI，Blazor 通过该 WebAPI 访问。已确认：窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过**原生 x64 P/Invoke**接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。Mac 用于开发且未来可能有 macOS 客户端。分层骨架可以承接，但并发命令语义、认证/授权、实时/安全边界与生产网络仍需按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
+已收到真实业务范围：公司内部 PLC 设备、客户 MES、客户文件服务器、客户 HIVE、运动控制与视觉，业务核心是**工业数据采集**；设备程序还内置 HMI。已明确每设备一个由 **WPF 或 Avalonia 启动的 IHost 通用主机设备程序**，同一进程承载业务、驱动和 WebAPI，Blazor 通过该 WebAPI 访问。已确认：窗口关闭/程序退出时 IHost 与 WebAPI 一起停止；厂商 SDK 通过**原生 x64 P/Invoke**接入；平板作为调试设备通过 Blazor 网页跨机器访问；多个 UI 可同时读写同一设备。Mac 用于开发且未来可能有 macOS 客户端。分层骨架可以承接，但并发命令语义、认证/授权、实时/安全边界与生产网络仍需按[工业集成适配评估](docs/industrial-integration.md)及[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)确认 D14 后才能冻结；首个验证切片仍以本地演示数据为准。
 
 ## 先读什么
 
@@ -35,6 +35,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 | [HMI 功能与设备人机界面](docs/hmi.md) | 本地 HMI 的候选范围、交互要求、架构影响与待确认问题（D15） |
 | [HMI 角色、权限与本地登录](docs/hmi-access-control.md) | 分级角色、可继承权限、本地 SQLite 密码 Hash 登录（D15） |
 | [HMI 持久化、报警延迟与 HIVE 上报](docs/hmi-data.md) | 本地 SQLite 数据、低延迟报警复位、HTTP 上报，以及 D16/D17 SQLite 包与访问方式 |
+| [数据采集架构方向](docs/data-acquisition.md) | 采集与 HMI 解耦、SQLite 边界、历史存储端口与已决策的工程方向（D18） |
 | [依赖与离线基线](docs/dependencies.md) | 拟引入的 NuGet 包、版本、用途、未经确认的边界与离线方式 |
 | [DSH 工具与 MCP](docs/dsh-tooling.md) | 当前环境核实结果、建议引入的 DSH 插件/MCP、明确不引入的项 |
 | [CI/CD 基线](docs/ci-cd.md) | 拿到 GitHub 仓库后的 Actions 构建/测试计划与 CD 延后边界 |

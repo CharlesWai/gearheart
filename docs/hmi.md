@@ -1,6 +1,6 @@
-# HMI 功能与设备人机界面（待确认）
+# HMI 功能与设备人机界面（部分已决策）
 
-- 状态：**Proposed — 已收到一轮范围答复，详细规则仍待确认**
+- 状态：**Accepted for role hierarchy, SQLite access, and alarm-reset latency target by owner delegation; remaining business details still pending**
 - 日期：2026-12-27
 - 相关文档：[设备程序、旧版 SDK 与实时边界](device-runtime.md) · [HMI 角色、权限与本地登录](hmi-access-control.md) · [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [确认清单](confirmation-checklist.md)
 
@@ -25,7 +25,7 @@
 - HMI 是设备程序的 UI 层，复用共享 ViewModel 与 Business 服务；不直接访问 PLC、运动控制器、相机 SDK 或驱动端口，不绕过业务规则。
 - 本地 HMI 的视图/ViewModel 不把 SQL、HTTP、密码 Hash 或角色表当 UI 逻辑；这些通过 Business 服务与独立驱动完成。
 - 权限校验在 Business/应用服务层执行，不只是隐藏按钮。HMI 的当前用户与权限来自本地 SQLite 登录服务。
-- SQLite 持久化由独立驱动项目实现业务端口；具体包、版本与访问方式（ADO.NET/Dapper/EF Core）见[HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)的 D16/D17。
+- SQLite 持久化由独立驱动项目实现业务端口；具体包、版本与访问方式（已决定 Dapper）见[HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)的 D16/D17。数据采集与历史数据的边界见[数据采集架构方向](data-acquisition.md)。
 - 角色、权限、继承和密码 Hash 的方案见 [HMI 角色、权限与本地登录](hmi-access-control.md)。
 
 ## 3. 已确认与仍待细化的 HMI 范围
@@ -35,9 +35,9 @@
 | 设备状态与模式 | HMI 本地显示，使用统一状态源 | 首屏信息、刷新/时延指标、多语言 |
 | PLC 参数读写 | **已确认需要读写** | 参数分组、取值范围、读写权限、联锁、写后回读、是否需二次确认 |
 | 操作控制 | 按设备需要候选 | 哪些按钮/命令、哪些需联锁或确认 |
-| 报警/事件 | **需持久化，报警通过 HTTP 发 HIVE**；复位要低延迟 | 报警定义、确认/复位语义、历史保留、声音/灯光、HIVE 接口与重试 |
+| 报警/事件 | **需持久化；报警通过 HTTP 发 HIVE；本地复位反馈目标 ≤100 ms，HIVE 走异步 outbox** | 报警定义、确认/复位是否需 PLC 确认、历史保留、声音/灯光、HIVE 接口与重试 |
 | 配方/参数持久化 | **需要 SQLite 本地持久化** | 版本/审批、主数据与 PLC 值的权威来源、保留/备份策略 |
-| 角色/登录 | **分级、可编辑、可继承；本地 SQLite 密码 Hash 登录** | 初始权限矩阵、管理员角色、单/多父继承、会话策略、是否复用于 Blazor Web |
+| 角色/登录 | **已决定初始角色/权限矩阵、单父继承、独立管理员、PBKDF2 密码 Hash、本地 SQLite 登录** | 是否复用于 Blazor WebAPI、Windows 账户/数据库防篡改、公司密码/会话策略 |
 | 诊断/维护 | 候选 | 各角色可见范围、是否含 I/O 诊断和故障码 |
 
 ## 4. 交互与触控要求
@@ -56,9 +56,9 @@
 
 1. **PLC 参数范围**：HMI 可读写哪些参数组？每个参数的权限、范围/校验、是否需联锁/二次确认/写后回读？参数值是以 PLC 为准还是 HMI 本地 SQLite 为准？
 2. **触摸硬件**：工控触摸屏/普通 Windows PC 的屏幕尺寸、分辨率、是否戴手套、Windows 版本与 .NET 10 支持情况；是否全屏 kiosk？
-3. **报警复位时延**：具体允许延迟是多少？复位是否包含 PLC 侧动作/等待 PLC 确认？“立刻响应”是 UI 受理反馈还是设备已完成复位？
-4. **HIVE 接口**：HTTP endpoint、请求/响应字段、认证、批量/单条、成功判定、重试/幂等、HIVE 是否去重、何时必须送达？报警的产生、确认和复位都要发送吗？
-5. **角色与登录**：操作员/维护/调试的初始权限分级和继承关系、是否有独立管理员、账号是否也用于 Blazor/WebAPI、Windows 多账户下的数据库防篡改方案。
+3. **报警复位语义**：复位是否包含 PLC 侧动作/等待 PLC 确认？本地 HMI 反馈目标已决定 ≤100 ms，但设备是否已复位仍以 PLC 返回为准。
+4. **HIVE 接口**：HTTP endpoint、请求/响应字段、认证、批量/单条、成功判定、重试/幂等、HIVE 是否去重、何时必须送达？报警产生、确认、复位都发送已决定。
+5. **角色与登录**：初始权限矩阵/继承/管理员已决定；仍需确认账号是否也用于 Blazor/WebAPI、Windows 多账户下的数据库防篡改方案和公司密码策略。
 6. **持久化**：配方版本/审批、报警/参数历史保留期与清理、备份恢复、数据库文件位置/访问权限、是否要求静态加密（可能需额外包）。
 7. **其他 HMI 功能**：自动运行/点动/回零/视觉触发、诊断/I/O 监视、参数修改审计等由哪些角色使用，是否都必须做？
 

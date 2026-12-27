@@ -11,7 +11,8 @@
 - 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
 - `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
-- 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包与访问方式见 D16/D17。
+- 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包与访问方式已决定为 Microsoft.Data.Sqlite 10.0.16 + Dapper 2.1.100（D16/D17，不用 EF Core）。
+- 主要业务是工控数据采集。已决定采集与 HMI 解耦、SQLite 仅作本地事务型存储、原始高频历史走独立 `IHistoryStore` 端口（D18），详见[数据采集架构方向](data-acquisition.md)。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
@@ -153,32 +154,46 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 请优先回答[设备程序、旧版 SDK 与实时边界](device-runtime.md)第 8 节：设备程序粒度与 WPF/Avalonia 二选一、**Blazor 宿主部署位置与平板调试权限、用户认证方式**、实时/安全的具体含义与指标、各 SDK 的原生 DLL/P/Invoke 清单，以及生产 Windows 版本。客户 HIVE/MES/文件服务器的接口与数据流仍待补充。D14 只是方向确认，不授权添加任何 SDK、NuGet 包、工具或直接开始源码；原生 DLL、NuGet 包和版本仍按确认规则处理。
 
-### D15 — HMI 功能
+### D15 — HMI 功能（主要设计已决策；业务细节待确认）
 
 已收到你的 HMI 答复：HMI 集成在现有 WPF/Avalonia 桌面界面；使用工控触摸屏或可触摸普通 Windows PC；HMI 需要读写 PLC 参数等；报警复位要立刻响应、尽量低延迟；操作员/调试/维护角色分级、权限可编辑可继承；本地 SQLite 校验密码 Hash 登录；配方、报警、参数需要 SQLite 持久化；报警通过 HTTP 发送到 HIVE。
 
-建议并请确认：
+依据你“按专业角度决定”的授权，以下事项已决定：
 
 - HMI 仍是同一 WPF/Avalonia 设备程序中的 UI 功能，复用共享 ViewModel、Business、IHost 与统一命令仲裁入口，不直接访问驱动、不承担安全级联锁；
-- RBAC 权限模型、初始角色/权限矩阵与本地 SQLite 密码 Hash（PBKDF2-HMAC-SHA256，BCL 无新增包）见 [HMI 角色、权限与本地登录](hmi-access-control.md)；建议初始层级“操作员 → 维护 → 调试”，管理员单独管理权限；默认单父角色继承；
-- SQLite 持久化由独立驱动实现业务端口；报警复位本地路径不等待 HIVE，SQLite outbox 后台 HTTP 至少一次投递；见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)。
+- RBAC 权限模型、初始角色/权限矩阵与本地 SQLite 密码 Hash（PBKDF2-HMAC-SHA256，BCL 无新增包）见 [HMI 角色、权限与本地登录](hmi-access-control.md)；初始层级“操作员 → 维护 → 调试”，管理员单独；单父角色继承，每用户一个角色；
+- SQLite 持久化由独立驱动实现业务端口；本地 HMI 报警复位反馈目标 **≤100 ms**（需目标硬件实测），本地复位路径不等待 HIVE；HIVE outbox 后台 HTTP 至少一次投递；见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md)。
+- 数据采集边界见[数据采集架构方向](data-acquisition.md)（D18）。
 
-仍需确认：PLC 参数分组/读写权限/范围/联锁；屏幕/Windows 版本；报警复位时延与语义；角色矩阵/管理员/是否多继承；HIVE HTTP 接口/鉴权/payload/重试/幂等；参数权威来源、配方版本/保留/备份；本地 HMI 与 Blazor/WebAPI 是否共用账号；数据库文件防篡改。D15 尚未整体确认。
+仍需确认：PLC 参数分组/范围/联锁/写后回读；触摸屏分辨率/Windows 版本；复位是否需等待 PLC 确认；HIVE HTTP 接口/鉴权/payload/重试/幂等；参数权威来源、配方版本/保留/备份；本地 HMI 与 Blazor/WebAPI 是否共用账号；数据库文件防篡改。D15 的业务细节尚未全部确认。
 
-### D16 — SQLite NuGet 依赖（待确认）
+### D16 — SQLite NuGet 依赖（已决定）
 
-落实你的 SQLite 要求需要新增直接包 **`Microsoft.Data.Sqlite` 10.0.16**（MIT），即我建议的 SQLite ADO.NET 提供程序；它本身只是底层提供程序，是否再叠加 Dapper/EF Core 见 D17。已知传递依赖包括 `Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等；完整闭包由首次还原后的 `packages.lock.json` 确认。未获确认前不添加此包、不还原、不提交锁文件。若你要加密 SQLite、ORM 或其他 SQLite 包，另行确认。
+依据你的授权，决定使用直接包 **`Microsoft.Data.Sqlite` 10.0.16**（MIT）作为 SQLite ADO.NET 提供程序。已知传递依赖包括 `Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14（Apache-2.0）、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 等；完整闭包由首次还原后的 `packages.lock.json` 确认。当前仍未安装、未还原；整体架构确认前不开始源码。若以后要 SQLite 静态加密，另行确认额外包。
 
-### D17 — SQLite 访问方式
+### D17 — SQLite 访问方式（已决定：Dapper）
 
 `Microsoft.Data.Sqlite` 是 ADO.NET 提供程序，不是 ORM；Dapper 和 EF Core 都叠加在它之上。
 
-- **推荐首版直接使用 ADO.NET + `Microsoft.Data.Sqlite`**：不新增 Dapper/EF Core，SQL、事务和映射显式可见；适合报警 + outbox 的本地事务和离线调试。
-- 如果选择 **Dapper**：新增直接包 `Dapper` 2.1.100（微 ORM，仍写 SQL，不负责迁移）；需另行确认。
-- 如果选择 **EF Core SQLite**：新增 `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 及其核心/关系型提供程序传递包（完整闭包待还原确认）；依赖更重，若重迁移/复杂模型再考虑。
-- 不可同时混用 Dapper 和 EF Core；D16 仅覆盖 `Microsoft.Data.Sqlite` 本身，不覆盖 Dapper/EF Core 的额外包。
+- **已决定使用 Dapper 2.1.100 + Microsoft.Data.Sqlite 10.0.16**；不采用 EF Core，也不以纯手写 ADO.NET 作为默认。
+- Dapper 负责参数化 SQL/结果映射；保留显式 SQL、显式事务、显式 schema 版本迁移；对报警+outbox 的本地事务和高频采集场景更可控、开销更低。
+- Dapper 2.1.100 的 net10.0 资产没有额外 NuGet 依赖（已查 nuspec）；许可为 Apache-2.0。它不负责迁移，迁移用显式 SQL 脚本。
+- EF Core 会带入更多关系型/核心/提供程序包、迁移工具、变更追踪与 LINQ 隐式行为；对数据采集类设备程序不作为首选。
+- 不可同时混用 Dapper 和 EF Core。D16 仅覆盖 `Microsoft.Data.Sqlite`，D17 追加 `Dapper` 2.1.100；当前均未安装。
 
-详见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) 第 6 节。请选择 D17：直接 ADO.NET（推荐）、Dapper，或 EF Core。
+详见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) 第 6 节。
+
+### D18 — 数据采集架构方向（已决定）
+
+你的程序主要是工控数据采集业务。依据你的授权，采用以下方向：
+
+- 采集在 IHost 的后台服务中执行；每协议/厂商一个驱动，UI/ViewModel 不轮询 SDK；
+- **SQLite 只存低容量事务型数据**（用户/角色、配方、参数、报警、outbox、审计），**不作为高频原始历史库**；
+- 从第一天定义独立的 `IHistoryStore` 端口；历史存储与 SQLite 分离，具体时序存储待实际采样频率/标签数量/保留期数据后确认，不提前新增数据库包；
+- 采集数据带源时间戳、采集时间、质量/状态与序号；使用有界流水线/批量写入/背压，采集失败要显示为过期/不可用，不得展示旧值当实时值；
+- 扩展方向为边缘缓存/断点续传 → 中央历史库；HMI/Business 不依赖具体历史库。
+
+待现场数据：tag 数、采样周期、保留天数、可接受丢失窗口、存储/查询需求。详见[数据采集架构方向](data-acquisition.md)。
 
 ## 本次确认不包含
 

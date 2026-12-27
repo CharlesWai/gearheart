@@ -71,33 +71,27 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 - 首轮测试范围见[框架蓝图](framework-blueprint.md#9-测试与验收)。不添加 UI 自动化包、Mock 库、断言库或覆盖率包。
 - 不选用 xUnit/NUnit；如果你更希望使用其中一个，请在确认时说明，我会把测试 SDK 换成你指定的那一套并重新列出直接/传递依赖。
 
-### HMI 本地持久化（D16，尚待确认）
+### HMI 本地持久化（D16/D17，已决定）
 
 | 包 ID | 版本 | 使用位置 | 作用 |
 |---|---:|---|---|
 | `Microsoft.Data.Sqlite` | 10.0.16 | HMI SQLite 持久化驱动 | SQLite 的 ADO.NET 提供程序（底层；Dapper/EF Core 若选用会叠加其上） |
+| `Dapper` | 2.1.100 | HMI SQLite 持久化驱动 | 轻量 micro-ORM，只做参数化 SQL/结果映射；SQL、事务和 schema 迁移仍由我们手动控制 |
 
 - 已知传递包：`Microsoft.Data.Sqlite.Core` 10.0.16、`SQLitePCLRaw.bundle_e_sqlite3` 2.1.14、`SQLitePCLRaw.core`、`SQLitePCLRaw.provider.e_sqlite3`、`SQLitePCLRaw.provider.dynamic_cdecl`、`SQLitePCLRaw.lib.e_sqlite3` 及 bundle 解析出的原生库/平台包；完整闭包以实际还原后的 lock 文件为准。
-- `Microsoft.Data.Sqlite` 与 `Microsoft.Data.Sqlite.Core` 为 MIT；`SQLitePCLRaw.*` 为 Apache-2.0。即使用户已要求“使用 SQLite”，具体 NuGet 包/版本与传递闭包仍按 NuGet 闸门等待 D16 的明确确认，未确认前不安装。
-- 这是为 HMI 的配方、报警、参数和本地身份数据新增的包。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
+- `Microsoft.Data.Sqlite` 与 `Microsoft.Data.Sqlite.Core` 为 MIT；`SQLitePCLRaw.*` 为 Apache-2.0；`Dapper` 2.1.100 为 Apache-2.0，其 `net10.0` 资产没有额外 NuGet 依赖（已查 nuspec）。
+- 这些包已由用户授权 D16/D17 决定，但当前尚未安装、未还原；整体架构确认前不开始源码。SQLite 数据库文件位置、迁移、备份和 ACL 待 HMI 设计确认。
 
-### SQLite 访问方式候选（D17，未批准）
+### SQLite 访问方式（D17，已决定：Dapper）
 
-建议首版直接用 ADO.NET，不额外引入 ORM。只有你在 D17 中选择以下方式后，才会把对应包加入直接依赖；不能同时混用 Dapper 和 EF Core。
-
-| 包 ID | 版本 | 作用 | 何时才引入 |
-|---|---:|---|---|
-| `Dapper` | 2.1.100 | 轻量 micro-ORM，只做参数/结果映射；SQL、事务和 schema 迁移仍由我们手动控制 | 选择 Dapper 时 |
-| `Microsoft.EntityFrameworkCore.Sqlite` | 10.0.16 | EF Core SQLite 提供程序；使用完整 ORM、LINQ、变更追踪/迁移时采用；会带入 EF Core/关系型/核心等传递包 | 选择 EF Core 时 |
-
-这些候选包及其传递依赖当前均未获确认、也未安装；D16 仅覆盖 `Microsoft.Data.Sqlite` 包的本身及其固有 SQLite 传递链，不覆盖 Dapper/EF Core。详情见 [HMI 持久化、报警延迟与 HIVE 上报](hmi-data.md) 第 6 节。
+已决定使用 **Dapper + Microsoft.Data.Sqlite**，保留显式 SQL/参数/事务和显式 SQL 迁移，不采用 EF Core，也不以纯手写 ADO.NET 作为默认。EF Core SQLite（`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 等）不在当前基线；若未来评估 ORM，必须再次确认。数据采集场景下 SQLite 仅保存事务型数据，高容量历史另走独立历史存储端口；详见[数据采集架构方向](data-acquisition.md)与[HMI 持久化文档](hmi-data.md)第 6 节。
 
 ## 3. 传递依赖与许可
 
 - 上述包会带入传递依赖与原生运行库。例如 Avalonia 桌面运行时需要其渲染、窗口系统、Skia 等配套包；`MSTest.Sdk` 会带入 MSTest 的测试框架/适配器等子包。**这些由 NuGet 解析，不是我们手工挑选的新依赖。**
 - 请确认是否接受“已批准的这些包及其解析出的完整传递闭包”。首次成功还原后，我会用 `packages.lock.json` 和 `dotnet list package --include-transitive` 的记录把完整闭包留档；如果实际解析出你不同意的包或版本，先停下来重新确认，不继续引入其他包。
 - 若你要求逐个传递包预先确认，请在回复中说明；我会先用包清单还原/解析到临时位置，逐项列出后再等你确认，期间不写源码、不提交包。
-- 已列 Avalonia/Microsoft/CommunityToolkit/MSTest 包采用 MIT 许可（以各 `.nupkg` 内 LICENSE 与版权文件为准）；待确认的 `SQLitePCLRaw.*` 传递包为 Apache-2.0。还原后会在 `THIRD-PARTY-NOTICES.md` 集中记录直接包及实际使用的传递包；第一轮不选择开源许可证。
+- 已列 Avalonia/Microsoft/CommunityToolkit/MSTest 包采用 MIT 许可（以各 `.nupkg` 内 LICENSE 与版权文件为准）；`SQLitePCLRaw.*` 传递包与 `Dapper` 为 Apache-2.0。还原后会在 `THIRD-PARTY-NOTICES.md` 集中记录直接包及实际使用的传递包；第一轮不选择开源许可证。
 
 ## 4. 版本与可复现性
 

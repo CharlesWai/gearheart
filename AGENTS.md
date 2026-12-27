@@ -150,7 +150,7 @@
 ### M7 — 保持文档同步更新
 
 - 每次改动即执行；每月做一次全量一致性巡检。
-- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
+- 改动行为、模块边界、目标框架、依赖及版本、离线/CI 配置、测试命令、DSH 工具、UX/可访问性、安全边界、工业集成假设或验收标准时，在同一提交或同一变更中更新 README、[Product Principles](docs/PRODUCT.md)、[Design Principles](docs/DESIGN.md)、[Security and Threat Model](docs/SECURITY.md)、[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)、[框架蓝图](docs/framework-blueprint.md)、[依赖基线](docs/dependencies.md)、[CI/CD 基线](docs/ci-cd.md)、[确认清单](docs/confirmation-checklist.md) 与相关 AGENTS 规则。
 - 用户确认状态变化（例如从 Proposed 到 Accepted）要如实记录；不要擅自把未确认的推荐项标成已确认。删除或重命名文件时同步修复全部 Markdown 相对链接与锚点。
 - 月检要对照 .csproj/集中包版本/CI workflow/锁文件与实际行为，找出过时或矛盾的说法，修正文档；无法验证的陈述写明未验证。
 - 完成标准：变更涉及的文档与代码在同一次审查中一致；链接/锚点可解析；没有人会按过时文档做出错误操作。文档未同步的变更不能视为完成。
@@ -173,5 +173,5 @@
 
 ## 文档与事实来源
 
-- 入口：[README](README.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
+- 入口：[README](README.md)；产品：[Product Principles](docs/PRODUCT.md)；设计：[Design Principles](docs/DESIGN.md)；安全：[Security and Threat Model](docs/SECURITY.md)；业务适配：[工业集成适配评估](docs/industrial-integration.md)、[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)、[HMI 功能](docs/hmi.md)、[HMI 角色与登录](docs/hmi-access-control.md)、[HMI 持久化与 HIVE](docs/hmi-data.md)、[数据采集架构方向](docs/data-acquisition.md)；架构：[框架蓝图](docs/framework-blueprint.md)；包：[依赖基线](docs/dependencies.md)；DSH 工具：[工具基线](docs/dsh-tooling.md)；CI/CD：[CI/CD 基线](docs/ci-cd.md)；确认：[确认清单](docs/confirmation-checklist.md)。
 - 实现前以仓库当前内容和实际工具输出为准，不凭旧记忆断言版本、路径或已安装状态。无法核实时明确写出未核实。
