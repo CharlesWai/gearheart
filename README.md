@@ -43,7 +43,7 @@ GitHub 账户/仓库稍后由你提供。CI/CD 已纳入方案：拿到仓库后
 # 在仓库根目录执行
 dotnet restore AppFoundation.slnx
 dotnet build AppFoundation.slnx -c Debug
-dotnet test tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Tests.csproj -c Debug
+dotnet test --project tests\AppFoundation.Presentation.Tests\AppFoundation.Presentation.Tests.csproj -c Debug
 .\src\AppFoundation.UI.Wpf.Standalone\bin\Debug\net48\AppFoundation.UI.Wpf.Standalone.exe
 ```
 
