@@ -2,17 +2,17 @@
 
 本文件约束整个仓库内的编码 Agent。开始任何修改前先读本文件、[README](README.md) 与当前任务相关的文档。
 
-## 当前闸门：基础架构确认前不写源码
+## 当前阶段：基础架构已确认，按批准范围实施
 
-- 在 [**基础架构与主要模块确认基线**](docs/architecture-baseline.md) 仍为 `Proposed` 且用户没有在对话中明确确认前：**不要创建或修改 `.cs`、`.csproj`、`.slnx`/`.slnf`、`.xaml`、`.axaml`、`.razor` 等源码/项目文件，不执行 `dotnet restore`，不安装 NuGet 包，不改 DSH profile 或加 MCP。**
-- [确认清单](docs/confirmation-checklist.md) 是对外详细决策台账；其中业务细节已按用户要求后置，不阻塞基础架构基线确认。用户确认基础架构后，再按确认内容更新状态和分阶段处理业务专题。
-- 文档、`.gitignore`/`.gitattributes` 等提案与协作文件不属于源码，可在文档阶段维护。
-- 用户确认后，先更新确认状态的记录，再按[框架蓝图第 11 节](docs/framework-blueprint.md#11-获批后的实施顺序)实施。不要在确认时自作主张扩大首轮范围。
+- [**基础架构与主要模块确认基线**](docs/architecture-baseline.md)（B1–B10）已于 2026-12-27 获用户确认。可按已批准范围创建/修改源码、执行 `dotnet restore`、安装已批准 NuGet 包。
+- 当前已批准的首批实施范围是 **.NET Framework 4.8 单机 WPF 现场验证项目、独立 WPF 控件类库和启动项目样式层**，以及复用它的最小共享 Business/Presentation/Hosting/SystemInfo 模块。不要借此扩大真实数据采集、PLC 驱动、SQLite/HMI 或 WebAPI 业务实现。
+- [确认清单](docs/confirmation-checklist.md) 的 D14 业务细节与 D15–D18 等专项仍后置，不视为已确认；涉及真实业务、新增依赖或架构变化时先更新基线并请求确认。仍不新增 DSH 插件/MCP。
+- 文档、`.gitignore`/`.gitattributes` 等属于协作文件；代码改动必须同步相关文档与测试。
 
 ## 不可违反的约束
 
 1. **全 .NET**：生产代码和测试只用 .NET/C#。不加入 npm/TypeScript 业务工程、Python 服务或自定义 JavaScript 业务规则。Blazor 的框架自带脚本允许；不引入 CDN、在线字体/图标或运行时云依赖。
-   基础类库 `Business`、`Presentation` 的目标框架是 `netstandard2.0`；UI 与测试项目是 .NET 10。**已确认的设备 SDK 接入方式是原生 x64 P/Invoke**：WPF/Avalonia 的 .NET 10 设备程序在 Windows x64 中直接调用原生 DLL；不再规划旧 `.NET Framework 4.8` SDK 适配子进程，也不要求厂商提供 .NET 10 托管 SDK。不要假定所有 `Drivers.*` 都仍是 `netstandard2.0`：其目标随宿主/互操作需求决定。真实设备驱动在基础架构确认前仍不得开始；D14 的业务细节已后置，不阻塞基线确认。详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
+   基础类库 `Business`、`Presentation` 的目标框架是 `netstandard2.0`；常规 UI 与测试项目是 .NET 10，net48 单机 WPF 是 B9 批准的另一宿主。**已确认的设备 SDK 接入方式是原生 x64 P/Invoke**：WPF/Avalonia 的 .NET 10 设备程序在 Windows x64 中直接调用原生 DLL；不再规划旧 `.NET Framework 4.8` SDK 适配子进程，也不要求厂商提供 .NET 10 托管 SDK。不要假定所有 `Drivers.*` 都仍是 `netstandard2.0`：其目标随宿主/互操作需求决定。真实设备驱动只在获批的验证 slice/业务范围内开始；D14 的业务细节已后置。详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
 2. **UI 边界**：View 只做显示与交互；ViewModel 调用业务服务；业务服务通过业务层定义的驱动端口调用驱动。View/Code-behind 不得直接调用业务服务或驱动。ViewModel 不得直接访问驱动、文件系统或平台 API。
 3. **共享边界**：`AppFoundation.Presentation` 中的 ViewModel 不得引用 Avalonia、WPF、Blazor、`Microsoft.AspNetCore.*`、`System.Windows.*`、`IJSRuntime`、Dispatcher/Window 等 UI 类型。三套 UI 共享 ViewModel，不共享视图，不复制业务规则。
 4. **驱动独立性**：一个驱动项目只处理一类外部技术/资源；驱动不包含业务规则或 UI 知识，不引用另一个驱动。驱动接口由业务用例所需定义，不为每个小函数或每个类造接口。
@@ -27,6 +27,7 @@
 
 - `AppFoundation.Business`：业务模型、规则、用例服务、驱动端口。无 UI、无驱动实现引用；除 DI 注册抽象外尽量只依赖 BCL。
 - `AppFoundation.Presentation`：共享 ViewModel、命令、状态、校验与 ViewModel 注册。可引用 Business、CommunityToolkit.Mvvm、DI 抽象。
+- `AppFoundation.UI.Wpf.Controls`：WPF 可复用控件类库，只放控件 API/行为与通用结构；客户或应用的主题、颜色与二次样式放在对应 UI 启动项目的 Theme/Style，不可反向污染控件库。
 - `AppFoundation.Hosting`：`netstandard2.0` 的通用 IHost/DI 启动组合，不依赖 ASP.NET Core 或任何 UI；`AppFoundation.DeviceHosting` 才是 .NET 10 的 WebAPI 宿主适配。
 - `AppFoundation.Clients.Http`：通过 HTTP 实现共享服务契约，供 Blazor/远程客户端；不属于 .NET Framework 4.8 单机程序。
 - `AppFoundation.Drivers.*`：实现 Business 定义的端口。可引用 Business 与 BCL；不引用 Presentation、UI 或其他驱动。
@@ -37,8 +38,8 @@
 
 ## 工程约定
 
-- 第一轮验证切片的目标框架：`Business`、`Presentation` 为 **`netstandard2.0`**；Avalonia `net10.0`，Blazor `net10.0`（Web App / Interactive Server，仅 localhost），WPF `net10.0-windows`，测试项目 `net10.0`。macOS 构建过滤器不包含 WPF。**真实设备程序按 D14 已确认方向：WPF/Avalonia 桌面 `.NET 10` 进程 + IHost + WebAPI，经原生 x64 P/Invoke 调用厂商 SDK；Driver 封装目标随宿主/互操作决定，不强制 `netstandard2.0`。** Windows x64 才能加载这些原生 DLL，Mac 只做无硬件开发/模拟；详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
-- 设备程序形态（已由用户明确，D14 仍部分待确认）：每设备一个 WPF 或 Avalonia 桌面设备程序，启动时初始化 `IHost` 通用主机；**同一 IHost/进程**承载 Business、驱动和供 Blazor 访问的 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务，Blazor 通过 HTTP WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动；不得让多个 UI 各自打开设备连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止**，不默认后台驻留。**已确认平板作为调试设备通过 Blazor 跨机器访问、多个 UI 可以同时读写同一设备**；所有写/运动命令必须经过设备程序的统一应用服务/命令仲裁入口（状态校验、串行化或排队、幂等、超时、取消、冲突返回），不能依赖单个 UI 自己加锁。API 契约、认证/授权与并发语义仍待设计。
+- 当前验证切片的目标框架：`Business`、`Presentation`、`Hosting`、`Drivers.SystemInfo` 为 **`netstandard2.0`**；`UI.Wpf.Controls` 为 `net48;net10.0-windows`；单机验证程序 `UI.Wpf.Standalone` 为 `net48`；测试项目 `net10.0`。常规 Avalonia/Blazor/WPF 设备程序的后续目标是 `.NET 10`（WPF `net10.0-windows`、Blazor Interactive Server 仅 localhost）。**真实设备程序按 D14 已确认方向：WPF/Avalonia 桌面 `.NET 10` 进程 + IHost + WebAPI，经原生 x64 P/Invoke 调用厂商 SDK；Driver 封装目标随宿主/互操作决定，不强制 `netstandard2.0`。** Windows x64 才能加载这些原生 DLL，Mac 只做无硬件开发/模拟；详见[设备程序、旧版 SDK 与实时边界](docs/device-runtime.md)。
+- 设备程序形态（已确认方向，D14 业务细节后置）：每设备一个 WPF 或 Avalonia 桌面设备程序，启动时初始化 `IHost` 通用主机；**同一 IHost/进程**承载 Business、驱动和供 Blazor 访问的 WebAPI。WPF/Avalonia 本地 UI 走进程内业务服务，Blazor 通过 HTTP WebAPI 进入同一业务服务；WebAPI 入口不直接访问驱动；不得让多个 UI 各自打开设备连接。**窗口关闭/程序退出时 IHost 与 WebAPI 一起停止**，不默认后台驻留。**已确认平板作为调试设备通过 Blazor 跨机器访问、多个 UI 可以同时读写同一设备**；所有写/运动命令必须经过设备程序的统一应用服务/命令仲裁入口（状态校验、串行化或排队、幂等、超时、取消、冲突返回），不能依赖单个 UI 自己加锁。API 契约、认证/授权与并发语义仍待设计。
 - `netstandard2.0` 类库只使用该目标可用的 BCL API；例如不要直接使用 `TimeProvider` 或 `System.Text.Json`。首轮时钟使用 BCL 的 `DateTimeOffset.UtcNow`，JSON 驱动使用 netstandard2.0 可用的 BCL 序列化，不为此自行添加包或 PolySharp。`record`/`init` 等需要额外运行时类型的语法也不要无确认启用。
 - SDK 风格项目、nullable 开启、隐式 using 开启、确定性构建、默认将警告视为错误；使用 SDK 自带分析器，不添加 StyleCop 等分析器包。
 - 文件作用域命名空间；异步方法通常以 `Async` 结尾（单元测试使用下文规定的 `AsyncTest`）并接收/传递 `CancellationToken`（确实无异步的 UI 命令除外）；除 UI 事件处理器外不用 `async void`。

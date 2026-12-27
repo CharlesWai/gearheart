@@ -1,6 +1,6 @@
-# 单机 .NET Framework 4.8 WPF 与模块复用边界（待确认）
+# 单机 .NET Framework 4.8 WPF 与模块复用边界（已确认，实施中）
 
-- 状态：**Proposed — 需与基础架构基线一并确认；尚未开始源码**
+- 状态：**Accepted — B9/D19 已获确认；正在落地 net48 WPF 单机验证项目**
 - 日期：2026-12-27
 - 相关文档：[基础架构确认基线](architecture-baseline.md) · [框架蓝图](framework-blueprint.md) · [HMI 功能](hmi.md) · [依赖与离线基线](dependencies.md)
 
@@ -86,9 +86,19 @@
 
 这里的“Driver 引用”特指组合根注册所需的模块扩展；View/ViewModel 不能直接看到或调用驱动实现。源码开始后会用架构测试/项目引用检查来验证这些方向，不靠口头约定。
 
-## 7. 需要确认
+## 7. 确认结果
 
-1. 单机 .NET Framework 4.8 WPF 程序是否**不需要 WebAPI/Blazor**，只复用共享 Business/Presentation/Hosting/驱动与 SQLite 持久化？（推荐按单机处理）
-2. 是否同意把 Hosting 拆为 `AppFoundation.Hosting`（netstandard2.0，可复用）和 `AppFoundation.DeviceHosting`（.NET 10 WebAPI 专用）？
-3. 是否确认 D19 的 `Microsoft.Extensions.Hosting` 10.0.16 及 Microsoft.Extensions.* 传递依赖用于 net48 单机程序的 IHost？
-4. 客户 UI 风格/控件库是否作为客户 WPF 项目引用的独立程序集/目录，绝不被共享核心引用？
+1. 单机 .NET Framework 4.8 WPF 程序按 B9 处理：**不需要 WebAPI/Blazor**，复用共享 Business/Presentation/Hosting 与所需驱动/持久化；这些 .NET 10-only 宿主不参与。
+2. Hosting 按基线拆为 `AppFoundation.Hosting`（netstandard2.0，可复用）和 `AppFoundation.DeviceHosting`（.NET 10 WebAPI 专用）。
+3. D19 的 `Microsoft.Extensions.Hosting` 10.0.16 及 Microsoft.Extensions.* 传递依赖已确认用于 net48 单机程序的 IHost。
+4. 用户进一步明确（B10）：可复用 UI 控件放在独立控件类库，各 UI 启动项目负责本应用的主题与二次样式封装；客户 UI 控件库只由客户 UI 项目引用，共享核心不得引用。
+
+## 8. 当前落地（2026-12-27）
+
+按用户最新要求，先建立一套用于现场环境验证的 .NET Framework 4.8 单机 WPF 应用骨架，使用 `IHost`（`Microsoft.Extensions.Hosting` 10.0.16，D19）并验证 WPF UI 控件库与启动项目样式层的分工：
+
+- `AppFoundation.UI.Wpf.Controls`：独立 WPF 控件类库，目标 `net48;net10.0-windows`，只提供基础控件；
+- `AppFoundation.UI.Wpf.Standalone`：net48 单机 WPF 启动项目，引用控件库并在本项目 `Theme` 中做二次样式封装；
+- 共享 `AppFoundation.Business`、`AppFoundation.Presentation`、`AppFoundation.Hosting` 及 `AppFoundation.Drivers.SystemInfo` 被该 net48 项目按原目标框架引用。
+
+Windows 构建/运行验收步骤见仓库 [README](../README.md) 的“单机 WPF 验证项目”章节；当前环境为 macOS 且未安装 .NET SDK，尚未实际构建/运行。

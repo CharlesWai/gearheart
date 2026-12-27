@@ -1,6 +1,6 @@
 # 工业集成业务范围与架构适配评估（待确认，第二版）
 
-- 状态：**Proposed — 已根据你的最新答复修订；尚未批准，也没有开始源码**
+- 状态：**Reference — 基础架构方向已确认；具体业务细节后置**
 - 日期：2026-12-26
 - 相关文档：[设备程序、旧版 SDK 与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [框架蓝图](framework-blueprint.md) · [Product Principles](PRODUCT.md) · [Design Principles](DESIGN.md) · [Security and Threat Model](SECURITY.md) · [确认清单](confirmation-checklist.md)
 - 最新范围补充：设备程序还包含 **HMI 功能**，见 [hmi.md](hmi.md)（D15）。

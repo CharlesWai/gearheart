@@ -1,6 +1,6 @@
-# 依赖与离线基线（待确认）
+# 依赖与离线基线
 
-- 状态：**Proposed — 以下包尚未安装，仓库中还没有任何 `PackageReference`**
+- 状态：**Accepted in part — 已按 D16/D17/D19 等在 `Directory.Packages.props` 写入已决定的版本并创建 `PackageReference`；尚未执行 restore/安装；未批准包仍不在基线**
 - 日期：2026-12-26
 - 版本来源：当日直接查询 nuget.org 的包版本索引；实际还原后以 `packages.lock.json` 为准
 
@@ -68,6 +68,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 说明：
 
 - `MSTest.Sdk` 是 MSBuild 项目 SDK 形式的包，不是普通的 `PackageReference`，仍会从 NuGet 还原，因此列入确认。
+- 当前项目的 `MSTest.Sdk` 4.5.3 通过 `global.json` 的 `msbuild-sdks` 固定，测试项目以 `Sdk="MSTest.Sdk"` 引用；版本仍不在项目内浮动。
 - 首轮测试范围见[框架蓝图](framework-blueprint.md#9-测试与验收)。不添加 UI 自动化包、Mock 库、断言库或覆盖率包。
 - 不选用 xUnit/NUnit；如果你更希望使用其中一个，请在确认时说明，我会把测试 SDK 换成你指定的那一套并重新列出直接/传递依赖。
 
@@ -86,7 +87,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 
 已决定使用 **Dapper + Microsoft.Data.Sqlite**，保留显式 SQL/参数/事务和显式 SQL 迁移，不采用 EF Core，也不以纯手写 ADO.NET 作为默认。EF Core SQLite（`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 等）不在当前基线；若未来评估 ORM，必须再次确认。数据采集场景下 SQLite 仅保存事务型数据，高容量历史另走独立历史存储端口；详见[数据采集架构方向](data-acquisition.md)与[HMI 持久化文档](hmi-data.md)第 6 节。
 
-### 单机 .NET Framework 4.8 WPF 的通用主机（D19，待确认）
+### 单机 .NET Framework 4.8 WPF 的通用主机（D19，已决定）
 
 | 包 ID | 版本 | 使用位置 | 作用 |
 |---|---:|---|---|
@@ -95,7 +96,7 @@ netstandard2.0 不含 `TimeProvider`、`System.Text.Json` 等现代 API。首轮
 - 已核实 `Microsoft.Extensions.Hosting` 10.0.16 的 `net462`/`netstandard2.0` 资产存在；`net48` 可作为 net462 资产消费者。
 - 它会带来 `Microsoft.Extensions.Configuration.*`、`Microsoft.Extensions.Logging.*`、`Microsoft.Extensions.FileProviders.*`、`Microsoft.Extensions.Options` 等大量传递包；完整闭包以首次还原后的 `packages.lock.json` 为准，未确认前不安装。
 - 单机 net48 WPF 不需要 ASP.NET Core WebAPI；`Microsoft.AspNetCore.App` 的 .NET 10 共享框架不能用于 net48。通用 `Hosting` 与 .NET 10 `DeviceHosting` 必须分开。
-- D19 只解决共享通用主机依赖；是否会新增其他 .NET Framework 兼容包，按实际项目需要另行确认。
+- D19 只解决共享通用主机依赖；是否会新增其他 .NET Framework 兼容包，按实际项目需要另行确认。用户已要求单机 net48 WPF 使用 `IHost`，D19 据此确认；当前尚未还原/安装。
 
 ## 3. 传递依赖与许可
 

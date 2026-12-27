@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppFoundation.Business/AppFoundation.Business.csproj" />
+    <Project Path="src/AppFoundation.Drivers.SystemInfo/AppFoundation.Drivers.SystemInfo.csproj" />
+    <Project Path="src/AppFoundation.Hosting/AppFoundation.Hosting.csproj" />
+    <Project Path="src/AppFoundation.Presentation/AppFoundation.Presentation.csproj" />
+    <Project Path="src/AppFoundation.UI.Wpf.Controls/AppFoundation.UI.Wpf.Controls.csproj" />
+    <Project Path="src/AppFoundation.UI.Wpf.Standalone/AppFoundation.UI.Wpf.Standalone.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AppFoundation.Presentation.Tests/AppFoundation.Presentation.Tests.csproj" />
+  </Folder>
+</Solution>

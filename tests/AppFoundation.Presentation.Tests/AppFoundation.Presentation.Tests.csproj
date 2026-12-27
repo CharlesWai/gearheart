@@ -1,0 +1,12 @@
+<Project Sdk="MSTest.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>AppFoundation.Presentation.Tests</RootNamespace>
+    <AssemblyName>AppFoundation.Presentation.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/AppFoundation.Business/AppFoundation.Business.csproj" />
+    <ProjectReference Include="../../src/AppFoundation.Presentation/AppFoundation.Presentation.csproj" />
+  </ItemGroup>
+</Project>

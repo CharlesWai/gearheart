@@ -1,6 +1,7 @@
 # 基础架构与主要模块确认基线（v1）
 
-- 状态：**Proposed — 当前最终确认入口；业务细节已延后**
+- 状态：**Accepted — 基础架构与主要模块已确认（含 B9/B10）；业务细节仍后置**
+- 确认日期：2026-12-27；用户要求新建 .NET Framework 4.8 单机 WPF 验证项目并按独立控件库/UI 启动项目样式层落地
 - 日期：2026-12-27
 - 相关文档：[框架蓝图](framework-blueprint.md) · [工业集成适配评估](industrial-integration.md) · [设备程序与实时边界](device-runtime.md) · [HMI 功能](hmi.md) · [数据采集架构方向](data-acquisition.md) · [AGENTS.md](../AGENTS.md)
 
@@ -46,6 +47,8 @@ UI View
 | `AppFoundation.Clients.Http` | .NET 10 | 以 HTTP 实现共享应用服务契约，供 Blazor/远程客户端使用；不引用设备驱动 |
 | `AppFoundation.Drivers.*` | 适配宿主/原生 SDK 的要求 | 每协议/厂商/外部系统一个独立驱动项目：PLC、运动、视觉、SQLite、HIVE HTTP 等，各自只做外部适配 |
 | `AppFoundation.UI.Wpf`、`AppFoundation.UI.Avalonia` | `net10.0-windows` / `net10.0` | 设备程序：启动 IHost、同一进程提供 WebAPI、承载本地 HMI；组合具体模块与驱动 |
+| `AppFoundation.UI.Wpf.Controls` | `net48;net10.0-windows` | WPF 可复用控件类库：只放控件 API/行为与结构性视觉，不放应用品牌色/主题风格 |
+| `AppFoundation.UI.Wpf.Standalone` | `net48`（WPF，现场验证） | 单机验证宿主：引用共享核心与控件库，并在启动项目自己的 Theme 中做二次样式封装 |
 | `AppFoundation.UI.Blazor` | `net10.0` | 浏览器客户端，通过 WebAPI 访问设备；不直接持有驱动/SDK |
 | `tests/*` | `net10.0` | 业务、驱动适配、Presentation 的自动化测试；UI 运行不能造假，Windows/WPF 在 Windows 验收 |
 
@@ -96,10 +99,18 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 
 - **共享核心完整复用，平台宿主按需替换**：`Business`、`Presentation`、`Hosting`、共享契约以及支持 net48 的驱动/SQLite 持久化可被 net48 WPF 引用；`DeviceHosting`（.NET 10 WebAPI）、`Clients.Http`、`UI.Avalonia`、`UI.Wpf`（.NET 10 参考宿主）、`UI.Blazor` 不参与 net48 单机复用。不能要求 .NET 10-only WebAPI/Blazor 在 net48 中运行。
 - **拆分 Hosting**：`AppFoundation.Hosting` 为 netstandard2.0 可复用通用主机；`AppFoundation.DeviceHosting` 为 .NET 10 WebAPI 专用。单机 WPF 可用 `Hosting` 初始化 IHost，但不启动 WebAPI。
-- 单机 WPF 若使用 IHost，需要新增 `Microsoft.Extensions.Hosting` 10.0.16 及 Microsoft.Extensions.* 传递依赖（D19，待确认）；其 `net462`/`netstandard2.0` 资产支持 net48。
+- 单机 WPF 使用 IHost，新增 `Microsoft.Extensions.Hosting` 10.0.16 及 Microsoft.Extensions.* 传递依赖（D19，已确认）；其 `net462`/`netstandard2.0` 资产支持 net48。
 - **客户 UI 风格/控件库只在客户 WPF UI 项目/程序集**；Business、Presentation、Hosting、Drivers、DeviceHosting 不得引用任何 WPF 控件库或客户命名空间。Presentation 不写 WPF 控件/样式/主题；客户 UI 只绑定共享 ViewModel 与调用共享服务。
 - 任何模块的职责越界由项目引用和后续架构测试强制：Business 不引用 UI/Driver/ASP.NET Core；Presentation 不引用 WPF/Avalonia/Blazor/Driver/SQL/HTTP 实现；Drivers 不引用 UI/Presentation/其他驱动；Hosting 不引用 ASP.NET Core/UI；WebAPI/客户端只做传输适配。
 - 详细目标框架、各模块禁止引用和建议架构图见[单机 .NET Framework 4.8 WPF 与模块复用边界](single-machine-portability.md)。
+
+## B10 — WPF 控件库与各 UI 启动项目的样式层
+
+- 可复用 UI 控件放在独立的 `AppFoundation.UI.Wpf.Controls` 控件类库中；该库只包含控件 API、行为和与控件结构有关的通用视觉，不包含某个应用/客户的品牌色、字体、主题或业务文案。
+- **对应 UI 的启动项目负责本应用的二次样式封装**：在启动项目的 Theme/Style/ResourceDictionary 中定义颜色、字体、模板和相关样式（可基于控件库的样式扩展或派生控件）。该启动项目的主题不得反向污染控件库或其他 UI。
+- `Presentation` 只提供 UI 中立的 ViewModel、命令和状态，不包含 WPF 样式、控件模板、客户控件库或任何 UI 类型。
+- 控件库不引用 Business/Presentation/Driver；UI 启动项目/组合根按需引用控件库、共享核心与驱动。客户自定义 UI 控件库也只在其 UI 项目中引用，共享核心不得引用。
+- 当前首批验证落地：net48 单机 WPF 启动项目使用 `AppFoundation.UI.Wpf.Controls`，但主题、颜色与二次样式定义在该启动项目内。
 
 ## 不在本次基础架构确认中
 
@@ -112,14 +123,12 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 - 采样数据量、历史保留周期、时序库选型；
 - 硬实时闭环/插补/安全联锁的实现方案与安全认证（该项需要单独立项；不阻塞普通 HMI/数据采集架构开发）。
 
-## 确认后的动作
+## 实施状态
 
-在你明确回复确认本基线后：
-
-1. 将本文件和确认状态从 `Proposed` 更新为 `Accepted`，并在确认清单记录；业务文档保持待确认但不阻塞。
-2. 先更新框架蓝图/项目结构以与基线一致，再开始搭建解决方案骨架、目标框架、CI/离线基线。
-3. 按真实业务优先级逐个补专题用例和测试；仍遵守 NuGet 确认与最小依赖原则。
-4. 在源码阶段开始前，不再扩展没有真实用例的抽象。
+1. 2026-12-27 本基线 B1–B10 获用户确认，确认清单同步记录；具体业务专题仍后置。
+2. 用户随后要求先落地 B9 的 net48 WPF 单机验证；已创建最小共享 Business/Presentation/Hosting、SystemInfo 驱动、独立 WPF 控件类库和 net48 单机启动项目。
+3. 测试项目为 `tests/AppFoundation.Presentation.Tests`（net10.0/MSTest）；源码尚未在本机还原或构建——当前 macOS 无 .NET SDK，WPF 也需在 Windows 验收。
+4. 业务专题、真实驱动和新增包仍未获批；源码阶段不扩展没有真实用例的抽象。
 
 ## 如何确认
 

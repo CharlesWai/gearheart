@@ -1,23 +1,22 @@
 # 确认清单
 
-> 本文件是**详细决策台账**。当前开工确认以 [基础架构与主要模块确认基线](architecture-baseline.md) 为准；下面的业务细节问题已按要求后置，不阻塞基础架构确认。当前仓库只有文档，没有 .NET 源码、项目文件或已安装的包。
+> 本文件是**详细决策台账**。[基础架构与主要模块确认基线](architecture-baseline.md) 的 B1–B10 已获确认；随后已创建 net48 WPF 单机验证项目、控件库与最小共享骨架（尚未在本机还原/构建）。下面的 D14/D15–D18 业务细节仍后置，不代表已经进入对应真实业务实现。
 >
-> 如果同意下面的推荐结论，直接回复：**“按推荐方案确认”**。
-> 如果只改个别项，可回复例如：**“D7 选 A；D4 的名称改为 X；其余按推荐确认”**。
-> 在收到明确确认前，不开工、不还原包、不改 DSH profile。
+> 后续新增/调整依赖或进入具体业务前，仍需按下面的决策项逐项确认；不要再把本页早期的“按推荐方案确认”当作当前开工指令。
 
 ## 推荐方案一页摘要
 
-- 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个原生 UI 宿主：Avalonia、WPF、Blazor Web App。
-- `Business`、`Presentation` 使用 **`netstandard2.0`**；Avalonia/WPF/Blazor 与测试项目使用 **.NET 10**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
+- 工作名 `AppFoundation`；一套 `Business` + 一套共享 `Presentation`（ViewModel）+ 三个常规 UI 宿主：Avalonia、WPF、Blazor Web App，另支持 B9 的 net48 单机 WPF 验证宿主。
+- `Business`、`Presentation`、`Hosting` 使用 **`netstandard2.0`**；常规 UI 与测试项目使用 **`.NET 10`**；B9 单机 WPF 是 **.NET Framework 4.8**。真实设备程序是 WPF/Avalonia 的 .NET 10 进程（IHost + WebAPI），通过**原生 x64 P/Invoke**调用厂商 SDK；Windows x64 才能加载原生 DLL，驱动封装目标随宿主/互操作决定，见 D14。
 - 面向全球：三份英文基础原则文档 [Product Principles](PRODUCT.md)、[Design Principles](DESIGN.md)、[Security and Threat Model](SECURITY.md) 与蓝图一起作为基线。
 - 设备程序还包含 [HMI 功能](hmi.md)（含[角色/登录](hmi-access-control.md)、[持久化/HIVE](hmi-data.md)）；范围与未决问题见 D15，SQLite 包与访问方式已决定为 Microsoft.Data.Sqlite 10.0.16 + Dapper 2.1.100（D16/D17，不用 EF Core）。
 - 主要业务是工控数据采集。已决定采集与 HMI 解耦、SQLite 仅作本地事务型存储、原始高频历史走独立 `IHistoryStore` 端口（D18），详见[数据采集架构方向](data-acquisition.md)。
 - 单机 net48 WPF 需复用共享核心与客户 UI 控件隔离；共享核心/客户 UI 边界与 Hosting 拆分见[单机复用边界](single-machine-portability.md)（B9）；net48 通用 IHost 的 `Microsoft.Extensions.Hosting` 10.0.16 传递依赖见 D19。
+- WPF 可复用控件独立为控件类库；各 UI 启动项目在本应用 Theme 中做二次样式封装（B10）。
 - Avalonia 在 macOS 实际验证；Blazor 选 Web App `Interactive Server`，在浏览器验证；WPF 代码与原生视图照建，但**真实运行验收必须在 Windows 上进行**。
 - ViewModel → 业务服务 → 业务层定义的驱动端口 → 独立驱动项目。每个驱动单独一个项目，只处理自己的外部技术。
 - 使用 `CommunityToolkit.Mvvm` 与 Microsoft DI；所有模块通过各自项目中的 `AddXxx()` 扩展方法注册，不用程序集扫描，不引入第二套 MVVM/IoC 框架。
-- 首轮用一个“验证工单”薄切片和“系统信息”小驱动验证整条链路，不做真实硬件、数据库、登录或通用底层框架。**已收到真实业务范围：PLC、MES、客户文件服务器、HIVE、运动控制与视觉；生产化增补见 D14，待确认后再进入真实业务实现。**
+- 曾计划用“验证工单”薄切片验证链路；目前先落地的是 B9 的 net48 单机 WPF + 系统信息小驱动验证，尚未做真实硬件、数据库、登录或通用底层框架。
 - 直接 NuGet 依赖只有下方 D5 表列出的几项；测试使用 Microsoft MSTest SDK；其余第三方包一律再确认。
 - **不新增 DSH 插件，不连接任何 MCP server**；使用 DSH 现有文件/终端/桌面工具、Git CLI、编译器/测试。
 - Git 使用本地 `main` 起始；本次文档作为独立提案提交；暂不配置远程仓库。GitHub 账户/仓库由你稍后提供，届时按 D12 接入 GitHub Actions CI/CD。
@@ -196,11 +195,11 @@ CD 不在现在虚构：等真实业务与部署目标（桌面安装包、Blazo
 
 待现场数据：tag 数、采样周期、保留天数、可接受丢失窗口、存储/查询需求。详见[数据采集架构方向](data-acquisition.md)。
 
-### D19 — 单机 .NET Framework 4.8 通用主机依赖（待确认）
+### D19 — 单机 .NET Framework 4.8 通用主机依赖（已决定）
 
 你补充了单机 WPF、.NET Framework 4.8 SDK、客户自定义 UI 风格/控件库且要复用共享架构的场景。基础架构基线新增 B9：共享核心（Business、Presentation、Hosting、支持 net48 的驱动/SQLite 持久化）可复用；.NET 10-only WebAPI/Blazor/Avalonia 宿主不参与；Hosting 拆为 netstandard2.0 通用部分与 .NET 10 WebAPI 部分；客户 UI 控件库只在客户 UI 项目引用。
 
-若 net48 单机使用 `IHost` 通用主机，需新增直接包 **`Microsoft.Extensions.Hosting` 10.0.16** 及其 Microsoft.Extensions.* 传递依赖（已核实包内有 `net462`/`netstandard2.0` 资产）。目前未安装、未还原；确认 D19 前不添加。详见[单机复用边界](single-machine-portability.md)与[依赖基线](dependencies.md)。
+用户已要求 net48 单机 WPF 使用 `IHost` 通用主机，故决定新增直接包 **`Microsoft.Extensions.Hosting` 10.0.16** 及其 Microsoft.Extensions.* 传递依赖（已核实包内有 `net462`/`netstandard2.0` 资产）。当前尚未还原/安装，构建需在 Windows + .NET SDK 环境进行。详见[单机复用边界](single-machine-portability.md)与[依赖基线](dependencies.md)。
 
 ## 本次确认不包含
 

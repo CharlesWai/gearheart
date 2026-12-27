@@ -1,6 +1,6 @@
 # 设备程序（WPF/Avalonia + IHost WebAPI）、旧版 SDK 与实时边界（待确认）
 
-- 状态：**Proposed — 已按你最新澄清修订（2026-12-27）；尚未批准**
+- 状态：**Reference — 设备程序与 P/Invoke 方向已随 B1–B10 确认；实时/安全等业务细节后置**
 - 相关文档：[工业集成适配评估](industrial-integration.md) · [框架蓝图](framework-blueprint.md) · [Security and Threat Model](SECURITY.md) · [确认清单](confirmation-checklist.md)
 
 ## 1. 已明确的设备程序形态
