@@ -13,39 +13,42 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="WindowTitle" xml:space="preserve">
-    <value>AppFoundation 单机验证</value>
+    <value>AppFoundation single-machine validation</value>
   </data>
   <data name="EyebrowText" xml:space="preserve">
     <value>SINGLE-MACHINE VALIDATION</value>
   </data>
   <data name="HeadingText" xml:space="preserve">
-    <value>单机 WPF 运行验证</value>
+    <value>Single-machine WPF validation</value>
   </data>
   <data name="SubtitleText" xml:space="preserve">
     <value>.NET Framework 4.8 · WPF · IHost</value>
   </data>
   <data name="EnvironmentSection" xml:space="preserve">
-    <value>现场运行环境</value>
+    <value>Runtime environment</value>
   </data>
   <data name="RefreshButtonText" xml:space="preserve">
-    <value>刷新</value>
+    <value>Refresh</value>
   </data>
   <data name="BusyText" xml:space="preserve">
-    <value>正在读取运行环境…</value>
+    <value>Reading the environment…</value>
   </data>
   <data name="HostNoticeText" xml:space="preserve">
-    <value>IHost 已完成启动。关闭窗口会停止主机并退出应用。</value>
+    <value>IHost has started. Closing the window stops the host and exits the application.</value>
   </data>
   <data name="StartupErrorTitle" xml:space="preserve">
-    <value>启动失败</value>
+    <value>Startup failed</value>
   </data>
-  <data name="StartupErrorFormat" xml:space="preserve">
-    <value>单机验证应用启动失败：{0}</value>
+  <data name="StartupErrorText" xml:space="preserve">
+    <value>The application could not start. Check the installation and try again.</value>
   </data>
   <data name="ShutdownErrorTitle" xml:space="preserve">
-    <value>退出时出错</value>
+    <value>Shutdown error</value>
   </data>
-  <data name="ShutdownErrorFormat" xml:space="preserve">
-    <value>停止 IHost 时出错：{0}</value>
+  <data name="ShutdownErrorText" xml:space="preserve">
+    <value>The host did not stop cleanly. Close the application and try again.</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Language</value>
   </data>
 </root>

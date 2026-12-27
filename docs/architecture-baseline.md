@@ -119,7 +119,7 @@ HMI 不是单独的后台服务或驱动；它是 WPF/Avalonia 设备程序中�
 - `AppFoundation.Business` 和 `Drivers.*` **不返回最终展示文案**；它们返回错误码、结构化状态或 DTO。原始异常/SDK 诊断信息不得直接作为操作员提示显示，由 ViewModel 映射为本地化文本。
 - WPF/Avalonia 控件类库与其主题**不内含应用/客户专属文案**；使用方通过 Content/Header 等属性传入由资源提供的文案。客户 UI 自己的资源只由客户 UI 项目维护。
 - 本地化不是协议或数据库字段的业务值；不要持久化可翻译文本作为业务标识，不要把界面文案放进 Business 规则或 Driver。
-- 当前 `docs/i18n.md` 中的 `.resx`+`ResourceManager` 实现、语言组合与重启/即时切换方式仍为 D20 待确认；本节只固定资源归属和文案边界。
+- 实现已确认并写入源码：`.resx` + `ResourceManager` + 共享 `ILocalizationService`，不新增 i18n 包；中性英语 + `zh-CN` 卫星资源；通过 `INotifyPropertyChanged`/`CultureChanged` 在运行中即时切换语言，无需重启。详见[国际化方案](i18n.md)（D20）；尚未在 Windows 构建验证。
 
 ## 不在本次基础架构确认中
 

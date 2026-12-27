@@ -2,8 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:AppFoundation.UI.Wpf.Controls;assembly=AppFoundation.UI.Wpf.Controls"
-        xmlns:resources="clr-namespace:AppFoundation.UI.Wpf.Standalone.Resources"
-        Title="{x:Static resources:Strings.WindowTitle}"
+        Title="{Binding Localization[WindowTitle]}"
         Width="1080"
         Height="760"
         MinWidth="760"
@@ -21,20 +20,34 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0">
-            <TextBlock Style="{StaticResource PageEyebrowTextStyle}"
-                       Text="{x:Static resources:Strings.EyebrowText}" />
-            <TextBlock Margin="0,8,0,0"
-                       Style="{StaticResource PageHeadingTextStyle}"
-                       Text="{x:Static resources:Strings.HeadingText}" />
-            <TextBlock Margin="0,8,0,0"
-                       Style="{StaticResource PageSubtitleTextStyle}"
-                       Text="{x:Static resources:Strings.SubtitleText}" />
-        </StackPanel>
+        <DockPanel Grid.Row="0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <TextBlock Margin="0,8,8,0"
+                           VerticalAlignment="Center"
+                           Style="{StaticResource FooterTextStyle}"
+                           Text="{Binding Localization[LanguageLabel]}" />
+                <ComboBox Width="190"
+                          MinHeight="32"
+                          ItemsSource="{Binding Languages}"
+                          DisplayMemberPath="DisplayName"
+                          SelectedValuePath="Code"
+                          SelectedValue="{Binding SelectedLanguageCode}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageEyebrowTextStyle}"
+                           Text="{Binding Localization[EyebrowText]}" />
+                <TextBlock Margin="0,8,0,0"
+                           Style="{StaticResource PageHeadingTextStyle}"
+                           Text="{Binding Localization[HeadingText]}" />
+                <TextBlock Margin="0,8,0,0"
+                           Style="{StaticResource PageSubtitleTextStyle}"
+                           Text="{Binding Localization[SubtitleText]}" />
+            </StackPanel>
+        </DockPanel>
 
         <controls:FieldCard Grid.Row="1"
                             Margin="0,28,0,20"
-                            Header="{x:Static resources:Strings.EnvironmentSection}">
+                            Header="{Binding Localization[EnvironmentSection]}">
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Focusable="False">
@@ -70,7 +83,7 @@
                 <TextBlock Margin="12,0,0,0"
                            VerticalAlignment="Center"
                            Style="{StaticResource BusyTextStyle}"
-                           Text="{x:Static resources:Strings.BusyText}" />
+                           Text="{Binding Localization[BusyText]}" />
             </StackPanel>
             <Border Style="{StaticResource ErrorPanelStyle}">
                 <TextBlock Style="{StaticResource ErrorTextStyle}"
@@ -85,11 +98,11 @@
                                   MinWidth="120"
                                   VerticalAlignment="Center"
                                   Command="{Binding RefreshCommand}"
-                                  Content="{x:Static resources:Strings.RefreshButtonText}"
+                                  Content="{Binding Localization[RefreshButtonText]}"
                                   Style="{StaticResource PrimaryButtonStyle}" />
             <TextBlock VerticalAlignment="Center"
                        Style="{StaticResource FooterTextStyle}"
-                       Text="{x:Static resources:Strings.HostNoticeText}"
+                       Text="{Binding Localization[HostNoticeText]}"
                        TextWrapping="Wrap" />
         </DockPanel>
     </Grid>

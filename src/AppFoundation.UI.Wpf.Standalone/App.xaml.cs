@@ -1,11 +1,13 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
+using System.Resources;
 using System.Windows;
 using AppFoundation.Business.SystemInfo;
 using AppFoundation.Drivers.SystemInfo;
 using AppFoundation.Hosting;
+using AppFoundation.Presentation.Localization;
 using AppFoundation.Presentation.SingleMachineValidation;
-using AppFoundation.UI.Wpf.Standalone.Resources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -13,6 +15,8 @@ namespace AppFoundation.UI.Wpf.Standalone;
 
 public partial class App : Application
 {
+    private const string UiResourceBaseName = "AppFoundation.UI.Wpf.Standalone.Resources.Strings";
+
     private IHost? _host;
     private IServiceScope? _windowScope;
 
@@ -20,11 +24,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var startupCulture = GetStartupCulture();
+        CultureInfo.CurrentUICulture = startupCulture;
+        CultureInfo.CurrentCulture = startupCulture;
+
         try
         {
             _host = AppFoundationHost.CreateDefaultBuilder(e.Args)
                 .ConfigureServices(services =>
                 {
+                    services.AddAppLocalization();
+                    services.AddLocalizationResource(typeof(App).Assembly, UiResourceBaseName);
                     services.AddSystemInfoDriver();
                     services.AddSystemInfo();
                     services.AddSingleMachineValidation();
@@ -41,9 +51,10 @@ public partial class App : Application
         }
         catch (Exception exception)
         {
+            Debug.WriteLine(exception);
             MessageBox.Show(
-                string.Format(CultureInfo.CurrentCulture, Strings.StartupErrorFormat, exception.Message),
-                Strings.StartupErrorTitle,
+                GetUiText("StartupErrorText"),
+                GetUiText("StartupErrorTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Shutdown(-1);
@@ -63,9 +74,10 @@ public partial class App : Application
             }
             catch (Exception exception)
             {
+                Debug.WriteLine(exception);
                 MessageBox.Show(
-                    string.Format(CultureInfo.CurrentCulture, Strings.ShutdownErrorFormat, exception.Message),
-                    Strings.ShutdownErrorTitle,
+                    GetUiText("ShutdownErrorText"),
+                    GetUiText("ShutdownErrorTitle"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
@@ -77,5 +89,20 @@ public partial class App : Application
         }
 
         base.OnExit(e);
+    }
+
+    private static CultureInfo GetStartupCulture()
+    {
+        var cultureName = CultureInfo.CurrentUICulture.Name;
+        return cultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+            ? CultureInfo.GetCultureInfo("zh-CN")
+            : CultureInfo.GetCultureInfo("en-US");
+    }
+
+    private static string GetUiText(string key)
+    {
+        // Why: fatal startup/shutdown paths may run before IHost/DI can supply ILocalizationService.
+        var resourceManager = new ResourceManager(UiResourceBaseName, typeof(App).Assembly);
+        return resourceManager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
     }
 }

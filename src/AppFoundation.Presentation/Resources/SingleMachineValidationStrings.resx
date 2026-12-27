@@ -13,27 +13,33 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="RuntimeLabel" xml:space="preserve">
-    <value>运行时</value>
+    <value>Runtime</value>
   </data>
   <data name="ClrVersionLabel" xml:space="preserve">
-    <value>CLR 版本</value>
+    <value>CLR version</value>
   </data>
   <data name="OperatingSystemLabel" xml:space="preserve">
-    <value>操作系统</value>
+    <value>Operating system</value>
   </data>
   <data name="ProcessArchitectureLabel" xml:space="preserve">
-    <value>进程架构</value>
+    <value>Process architecture</value>
   </data>
   <data name="OperatingSystemArchitectureLabel" xml:space="preserve">
-    <value>系统架构</value>
+    <value>OS architecture</value>
   </data>
   <data name="MachineNameLabel" xml:space="preserve">
-    <value>计算机名</value>
+    <value>Machine name</value>
   </data>
   <data name="BaseDirectoryLabel" xml:space="preserve">
-    <value>程序目录</value>
+    <value>Program directory</value>
   </data>
-  <data name="RefreshFailedFormat" xml:space="preserve">
-    <value>读取运行环境失败：{0}</value>
+  <data name="RefreshFailed" xml:space="preserve">
+    <value>Could not read the environment. Please retry.</value>
+  </data>
+  <data name="LanguageEnglishName" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageChineseSimplifiedName" xml:space="preserve">
+    <value>简体中文</value>
   </data>
 </root>
